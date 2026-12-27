@@ -136,60 +136,60 @@ public class ReportServiceImpl implements ReportService {
         return switch (reportType != null ? reportType.toLowerCase() : "revenue") {
             case "customers" -> CsvExporter.toCsv(
                     List.of("Customer Code", "Full Name", "Email", "Phone", "City", "State", "Registration Date", "Status"),
-                    getCustomerReport().stream().map(c -> List.<Object>of(
-                            c.getCustomerCode(), c.getUser().getFullName(), c.getUser().getEmail(),
-                            c.getUser().getPhone(), nullSafe(c.getCity()), nullSafe(c.getState()),
-                            c.getRegistrationDate(), c.getUser().getStatus())).toList()
+                    getCustomerReport().stream().map(c -> java.util.Arrays.<Object>asList(
+                            nullSafe(c.getCustomerCode()), nullSafe(c.getUser().getFullName()), nullSafe(c.getUser().getEmail()),
+                            nullSafe(c.getUser().getPhone()), nullSafe(c.getCity()), nullSafe(c.getState()),
+                            nullSafe(c.getRegistrationDate()), nullSafe(c.getUser().getStatus()))).toList()
             );
             case "vehicles" -> CsvExporter.toCsv(
                     List.of("Reg Number", "Owner", "Brand", "Model", "Year", "Type", "Fuel", "Mileage (km)"),
-                    getVehicleReport().stream().map(v -> List.<Object>of(
-                            v.getRegistrationNumber(), v.getCustomer().getUser().getFullName(), v.getBrand(),
-                            v.getModel(), v.getManufacturingYear(), v.getVehicleType(), v.getFuelType(), v.getCurrentMileage())).toList()
+                    getVehicleReport().stream().map(v -> java.util.Arrays.<Object>asList(
+                            nullSafe(v.getRegistrationNumber()), nullSafe(v.getCustomer().getUser().getFullName()), nullSafe(v.getBrand()),
+                            nullSafe(v.getModel()), nullSafe(v.getManufacturingYear()), nullSafe(v.getVehicleType()), nullSafe(v.getFuelType()), nullSafe(v.getCurrentMileage()))).toList()
             );
             case "appointments" -> CsvExporter.toCsv(
                     List.of("Code", "Customer", "Vehicle", "Category", "Date", "Slot", "Status"),
-                    getAppointmentReport(start, end).stream().map(a -> List.<Object>of(
-                            a.getAppointmentCode(), a.getCustomer().getUser().getFullName(),
-                            a.getVehicle().getRegistrationNumber(), a.getServiceCategory().getName(),
-                            a.getAppointmentDate(), a.getTimeSlot(), a.getStatus())).toList()
+                    getAppointmentReport(start, end).stream().map(a -> java.util.Arrays.<Object>asList(
+                            nullSafe(a.getAppointmentCode()), nullSafe(a.getCustomer().getUser().getFullName()),
+                            nullSafe(a.getVehicle().getRegistrationNumber()), nullSafe(a.getServiceCategory().getName()),
+                            nullSafe(a.getAppointmentDate()), nullSafe(a.getTimeSlot()), nullSafe(a.getStatus()))).toList()
             );
             case "services" -> CsvExporter.toCsv(
                     List.of("Service Code", "Customer", "Vehicle", "Category", "Mechanic", "Stage", "Start Date", "Completion Date", "Actual Cost"),
-                    getServiceCompletionReport(start, end, categoryId).stream().map(j -> List.<Object>of(
-                            j.getServiceCode(), j.getCustomer().getUser().getFullName(), j.getVehicle().getRegistrationNumber(),
-                            j.getServiceCategory().getName(), j.getAssignedMechanic() != null ? j.getAssignedMechanic().getUser().getFullName() : "Unassigned",
-                            j.getCurrentStage(), j.getServiceStartDate(), nullSafe(j.getActualCompletionDate()), j.getActualCost())).toList()
+                    getServiceCompletionReport(start, end, categoryId).stream().map(j -> java.util.Arrays.<Object>asList(
+                            nullSafe(j.getServiceCode()), nullSafe(j.getCustomer().getUser().getFullName()), nullSafe(j.getVehicle().getRegistrationNumber()),
+                            nullSafe(j.getServiceCategory().getName()), j.getAssignedMechanic() != null ? nullSafe(j.getAssignedMechanic().getUser().getFullName()) : "Unassigned",
+                            nullSafe(j.getCurrentStage()), nullSafe(j.getServiceStartDate()), nullSafe(j.getActualCompletionDate()), nullSafe(j.getActualCost()))).toList()
             );
             case "mechanics" -> CsvExporter.toCsv(
                     List.of("Code", "Name", "Specialization", "Experience (yrs)", "Availability", "Total Jobs", "Active Jobs", "Completed Jobs"),
-                    getMechanicPerformanceReport().stream().map(m -> List.<Object>of(
-                            m.getMechanic().getMechanicCode(), m.getMechanic().getUser().getFullName(),
-                            m.getMechanic().getSpecialization(), m.getMechanic().getExperienceYears(),
-                            m.getMechanic().getAvailabilityStatus(), m.getTotalJobs(), m.getActiveJobs(), m.getCompletedJobs())).toList()
+                    getMechanicPerformanceReport().stream().map(m -> java.util.Arrays.<Object>asList(
+                            nullSafe(m.getMechanic().getMechanicCode()), nullSafe(m.getMechanic().getUser().getFullName()),
+                            nullSafe(m.getMechanic().getSpecialization()), nullSafe(m.getMechanic().getExperienceYears()),
+                            nullSafe(m.getMechanic().getAvailabilityStatus()), m.getTotalJobs(), m.getActiveJobs(), m.getCompletedJobs())).toList()
             );
             case "inventory" -> CsvExporter.toCsv(
                     List.of("Part Code", "Name", "Category", "Manufacturer", "Purchase Price", "Selling Price", "Available Qty", "Min Stock", "Low Stock"),
-                    getInventoryReport().stream().map(p -> List.<Object>of(
-                            p.getPartCode(), p.getName(), p.getCategory(), nullSafe(p.getManufacturer()),
-                            p.getPurchasePrice(), p.getSellingPrice(), p.getAvailableQuantity(), p.getMinStockLevel(), p.isLowStock())).toList()
+                    getInventoryReport().stream().map(p -> java.util.Arrays.<Object>asList(
+                            nullSafe(p.getPartCode()), nullSafe(p.getName()), nullSafe(p.getCategory()), nullSafe(p.getManufacturer()),
+                            nullSafe(p.getPurchasePrice()), nullSafe(p.getSellingPrice()), nullSafe(p.getAvailableQuantity()), nullSafe(p.getMinStockLevel()), p.isLowStock())).toList()
             );
             case "pending-payments" -> CsvExporter.toCsv(
                     List.of("Invoice #", "Customer", "Vehicle", "Invoice Date", "Due Date", "Grand Total", "Paid", "Balance Due", "Status"),
-                    getPendingPaymentReport().stream().map(i -> List.<Object>of(
-                            i.getInvoiceNumber(), i.getCustomer().getUser().getFullName(), i.getVehicle().getRegistrationNumber(),
-                            i.getInvoiceDate(), nullSafe(i.getDueDate()), i.getGrandTotal(), i.getPaidAmount(), i.getBalanceDue(), i.getPaymentStatus())).toList()
+                    getPendingPaymentReport().stream().map(i -> java.util.Arrays.<Object>asList(
+                            nullSafe(i.getInvoiceNumber()), nullSafe(i.getCustomer().getUser().getFullName()), nullSafe(i.getVehicle().getRegistrationNumber()),
+                            nullSafe(i.getInvoiceDate()), nullSafe(i.getDueDate()), nullSafe(i.getGrandTotal()), nullSafe(i.getPaidAmount()), nullSafe(i.getBalanceDue()), nullSafe(i.getPaymentStatus()))).toList()
             );
             default -> {
                 @SuppressWarnings("unchecked")
                 List<Invoice> invoices = (List<Invoice>) getRevenueReport(period, start, end).get("invoices");
                 yield CsvExporter.toCsv(
                         List.of("Invoice #", "Date", "Customer", "Vehicle", "Subtotal", "Discount", "Taxable", "GST Rate %", "GST Amt", "Grand Total", "Paid", "Status"),
-                        invoices.stream().map(i -> List.<Object>of(
-                                i.getInvoiceNumber(), i.getInvoiceDate(), i.getCustomer().getUser().getFullName(),
-                                i.getVehicle().getRegistrationNumber(), i.getSubtotal(), i.getDiscount(),
-                                i.getTaxableAmount(), i.getGstRate(), i.getGstAmount(), i.getGrandTotal(),
-                                i.getPaidAmount(), i.getPaymentStatus())).toList()
+                        invoices.stream().map(i -> java.util.Arrays.<Object>asList(
+                                nullSafe(i.getInvoiceNumber()), nullSafe(i.getInvoiceDate()), nullSafe(i.getCustomer().getUser().getFullName()),
+                                nullSafe(i.getVehicle().getRegistrationNumber()), nullSafe(i.getSubtotal()), nullSafe(i.getDiscount()),
+                                nullSafe(i.getTaxableAmount()), nullSafe(i.getGstRate()), nullSafe(i.getGstAmount()), nullSafe(i.getGrandTotal()),
+                                nullSafe(i.getPaidAmount()), nullSafe(i.getPaymentStatus()))).toList()
                 );
             }
         };

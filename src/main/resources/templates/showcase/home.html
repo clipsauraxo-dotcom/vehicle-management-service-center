@@ -97,9 +97,9 @@
                     <div class="d-flex justify-content-between align-items-center pt-3 border-top">
                         <div>
                             <span class="small text-muted d-block">Starting at</span>
-                            <span class="fw-bold fs-5" style="color:var(--navy-900);">₹<span th:text="${#numbers.formatDecimal(cat.basePrice,1,'COMMA',0,'POINT')}">2,800</span></span>
+                            <span class="fw-bold fs-5" style="color:var(--primary);">₹<span th:text="${#numbers.formatDecimal(cat.basePrice,1,'COMMA',0,'POINT')}">2,800</span></span>
                         </div>
-                        <a th:href="@{/appointments/new}" class="btn btn-navy btn-sm px-3">Book Now <i class="fa-solid fa-arrow-right ms-1"></i></a>
+                        <a th:href="@{/appointments/new(categoryId=${cat.id})}" class="btn btn-navy btn-sm px-3">Book Now <i class="fa-solid fa-arrow-right ms-1"></i></a>
                     </div>
                 </div>
             </div>
@@ -114,7 +114,7 @@
             <h6>Simple 4-Step Digital Workflow</h6>
             <h2>How AutoCare Pro Works</h2>
         </div>
-        <a th:href="@{/tracking}" class="glass-pill text-decoration-none"><i class="fa-solid fa-radar text-info"></i> Live Demo: SRV-2601-104</a>
+        <a th:href="@{/tracking(code='SRV-2601-104')}" class="glass-pill text-decoration-none"><i class="fa-solid fa-location-crosshairs text-info"></i> Live Demo: SRV-2601-104</a>
     </div>
     <div class="row g-3">
         <div class="col-6 col-lg-3 reveal delay-1">

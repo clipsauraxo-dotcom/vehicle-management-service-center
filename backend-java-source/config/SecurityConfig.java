@@ -69,10 +69,7 @@ public class SecurityConfig {
                     "/contractors/save",
                     "/contractors/*/toggle",
                     "/contractors/*/delete",
-                    "/inventory/parts/new",
-                    "/inventory/parts/*/edit",
-                    "/inventory/parts/*/delete",
-                    "/inventory/parts/*/stock",
+                    "/inventory/parts/**",
                     "/inventory/suppliers/**",
                     "/api/admin/**",
                     "/api/dashboard/**",
@@ -80,7 +77,7 @@ public class SecurityConfig {
                 ).hasRole("ADMIN")
                 // Mechanic & Admin routes
                 .requestMatchers("/mechanic/**").hasRole("MECHANIC")
-                .requestMatchers("/inventory", "/inventory/parts").hasAnyRole("ADMIN", "MECHANIC")
+                .requestMatchers("/inventory").hasAnyRole("ADMIN", "MECHANIC")
                 // Customer & Admin routes
                 .requestMatchers("/customer/**").hasRole("CUSTOMER")
                 // Shared authenticated routes (ownership enforced inside services)

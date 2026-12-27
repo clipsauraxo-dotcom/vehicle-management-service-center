@@ -107,7 +107,7 @@ public class ServiceJobServiceImpl implements ServiceJobService {
         job.setVehicle(vehicle);
         job.setCustomer(vehicle.getCustomer());
         job.setServiceCategory(category);
-        job.setProblemDescription(dto.getProblemDescription().trim());
+        job.setProblemDescription(dto.getProblemDescription() != null ? dto.getProblemDescription().trim() : "");
         job.setInspectionDetails(dto.getInspectionDetails());
         job.setRepairDetails(dto.getRepairDetails());
         job.setEstimatedCost(dto.getEstimatedCost() != null ? dto.getEstimatedCost() : category.getBasePrice());
@@ -390,7 +390,7 @@ public class ServiceJobServiceImpl implements ServiceJobService {
         dto.setProgressPercent(job.getCurrentStage().getProgressPercent());
         dto.setServiceStartDate(job.getServiceStartDate() != null ? job.getServiceStartDate().format(DATE_FMT) : "-");
         dto.setExpectedDeliveryDate(job.getExpectedCompletionDate() != null ? job.getExpectedCompletionDate().format(DATE_FMT) : "TBD");
-        dto.setEstimatedCost(job.getActualCost().compareTo(BigDecimal.ZERO) > 0 ? job.getActualCost() : job.getEstimatedCost());
+        dto.setEstimatedCost(job.getActualCost() != null && job.getActualCost().compareTo(BigDecimal.ZERO) > 0 ? job.getActualCost() : job.getEstimatedCost());
         dto.setInspectionDetails(job.getInspectionDetails());
         dto.setRepairDetails(job.getRepairDetails());
         dto.setLastUpdated(job.getUpdatedAt() != null ? job.getUpdatedAt().format(DT_FMT) : "-");

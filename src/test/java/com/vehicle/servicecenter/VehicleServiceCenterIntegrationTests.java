@@ -247,9 +247,83 @@ class VehicleServiceCenterIntegrationTests {
 
     @Test
     void publicShowcaseReviewsAndContractorsPagesAccessible() throws Exception {
-        mockMvc.perform(get("/")).andExpect(status().isOk());
+        mockMvc.perform(get("/")).andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("public-navbar")));
         mockMvc.perform(get("/home")).andExpect(status().isOk());
-        mockMvc.perform(get("/reviews")).andExpect(status().isOk());
-        mockMvc.perform(get("/contractors")).andExpect(status().isOk());
+        mockMvc.perform(get("/reviews")).andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("public-navbar")));
+        mockMvc.perform(get("/contractors")).andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("public-navbar")));
+        // Auth pages must preserve the top navigation bar
+        mockMvc.perform(get("/login")).andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("public-navbar")));
+        mockMvc.perform(get("/register")).andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("public-navbar")));
+        // Favicon must not 404
+        mockMvc.perform(get("/favicon.ico")).andExpect(status().isOk());
+    }
+
+    @Test
+    void seededReviewsLinkedToServiceCategories() throws Exception {
+        ServiceCategory periodic = categoryRepository.findByNameIgnoreCase("Periodic Maintenance").orElseThrow();
+        mockMvc.perform(get("/reviews").param("categoryId", periodic.getId().toString()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Clear estimate and smooth live tracking")));
+    }
+
+    @Test
+    @WithUserDetails("admin@autocare.com")
+    void authenticatedMenuLayoutPreservedOnReviewsContractorsAndHistoryWorksWithUnbilledJobs() throws Exception {
+        // Switching to Reviews and Contractors while logged in must keep sidebar + topbar + MENU strip
+        mockMvc.perform(get("/reviews")).andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("app-sidebar")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("top-category-strip")));
+        mockMvc.perform(get("/contractors")).andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("app-sidebar")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("top-category-strip")));
+
+        // Regression test: /history must NOT throw NullPointerException when unbilled jobs exist
+        mockMvc.perform(get("/history")).andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("SRV-2601-104")));
+
+        // Category pre-selection on booking form
+        ServiceCategory ac = categoryRepository.findByNameIgnoreCase("AC & Cooling Service").orElseThrow();
+        mockMvc.perform(get("/appointments/new").param("categoryId", ac.getId().toString()))
+                .andExpect(status().isOk());
+
+        // Deleting an unused spare part with initial opening-stock transaction must succeed cleanly
+        SparePartFormDto partDto = new SparePartFormDto();
+        partDto.setPartCode("SP-TEST-999");
+        partDto.setName("Test Cabin Clip");
+        partDto.setCategory("Accessories");
+        partDto.setPurchasePrice(new BigDecimal("50"));
+        partDto.setSellingPrice(new BigDecimal("100"));
+        partDto.setAvailableQuantity(10);
+        partDto.setMinStockLevel(2);
+        SparePart created = inventoryService.createPart(partDto, null);
+        inventoryService.deletePart(created.getId());
+        assertThat(sparePartRepository.findById(created.getId())).isEmpty();
+
+        // All CSV report types export cleanly without NPE
+        for (String t : new String[]{"revenue", "customers", "vehicles", "appointments", "services", "mechanics", "inventory", "pending-payments"}) {
+            mockMvc.perform(get("/reports/export").param("type", t))
+                    .andExpect(status().isOk())
+                    .andExpect(content().contentType("text/csv"));
+        }
+    }
+
+    @Test
+    @WithUserDetails("vikram@autocare.com")
+    void mechanicMenuLayoutAndStrictRbac() throws Exception {
+        mockMvc.perform(get("/reviews")).andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("app-sidebar")));
+        mockMvc.perform(get("/contractors")).andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("app-sidebar")));
+        mockMvc.perform(get("/history")).andExpect(status().isOk());
+
+        // Mechanics must be blocked from appointments list and invoice PDFs
+        mockMvc.perform(get("/appointments")).andExpect(status().isForbidden());
+        Long invId = invoiceRepository.findAll().get(0).getId();
+        mockMvc.perform(get("/invoices/" + invId + "/pdf")).andExpect(status().isForbidden());
     }
 }

@@ -19,15 +19,15 @@
 
             <div class="card mb-4">
                 <div class="card-body p-4 p-md-5">
-                    <div class="d-flex flex-wrap justify-content-between align-items-start pb-4 mb-4 border-bottom" style="border-color:var(--navy-900)!important;">
+                    <div class="d-flex flex-wrap justify-content-between align-items-start pb-4 mb-4 border-bottom" style="border-color:var(--primary)!important;">
                         <div>
-                            <h3 class="fw-bold mb-1" style="color:var(--navy-900);" th:text="${company['company.name']}">AutoCare Pro</h3>
+                            <h3 class="fw-bold mb-1" style="color:var(--primary);" th:text="${company['company.name']}">AutoCare Pro</h3>
                             <div class="small text-muted" th:text="${company['company.address']}">Address</div>
                             <div class="small text-muted">Phone: <span th:text="${company['company.phone']}"></span> · Email: <span th:text="${company['company.email']}"></span></div>
                             <div class="small fw-semibold">GSTIN: <span th:text="${company['company.gstin']}"></span></div>
                         </div>
                         <div class="text-md-end mt-3 mt-md-0">
-                            <div class="text-uppercase fw-bold fs-4" style="color:var(--orange-500);">TAX INVOICE</div>
+                            <div class="text-uppercase fw-bold fs-4" style="color:var(--accent);">TAX INVOICE</div>
                             <div class="fw-bold" th:text="${invoice.invoiceNumber}">INV</div>
                             <div class="small text-muted">Invoice Date: <span th:text="${invoice.invoiceDate}"></span></div>
                             <div class="small text-muted" th:if="${invoice.dueDate != null}">Due Date: <span th:text="${invoice.dueDate}"></span></div>
@@ -106,7 +106,7 @@
                         </div>
                     </div>
                 </div>
-                <div class="col-lg-7">
+                <div class="col-12" th:classappend="${#authorization.expression('hasRole(''ADMIN'')')} ? 'col-lg-7' : ''">
                     <div class="card"><div class="card-header">Payment History</div>
                         <div class="table-responsive"><table class="table mb-0">
                             <thead><tr><th>Ref</th><th>Method</th><th>Date</th><th>Amount</th></tr></thead>

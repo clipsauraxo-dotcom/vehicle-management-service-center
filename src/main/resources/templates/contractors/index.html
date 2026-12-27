@@ -2,9 +2,30 @@
 <html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="en">
 <head th:replace="~{fragments/layout :: head('Specialist Contractors & Partners')}"></head>
 <body class="bg-parts-page">
-<nav th:replace="~{fragments/layout :: publicNav}"></nav>
+<!-- Authenticated Workspace Layout (preserves sidebar + topbar + MENU strip) -->
+<div sec:authorize="isAuthenticated()" class="app-wrapper">
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+    <div class="app-main">
+        <div th:replace="~{fragments/layout :: topbar}"></div>
+        <main class="app-content">
+            <div th:replace="~{contractors/index :: contractorsBody}"></div>
+        </main>
+    </div>
+</div>
 
-<main class="container py-4">
+<!-- Public Layout for Anonymous Visitors -->
+<th:block sec:authorize="isAnonymous()">
+    <div class="enterprise-palette-bar"></div>
+    <nav th:replace="~{fragments/layout :: publicNav}"></nav>
+    <main class="container py-4">
+        <div th:replace="~{contractors/index :: contractorsBody}"></div>
+    </main>
+    <footer th:replace="~{fragments/layout :: publicFooter}"></footer>
+</th:block>
+
+<!-- Reusable Contractors Page Content Fragment -->
+<th:block th:if="false">
+<div th:fragment="contractorsBody">
     <div th:replace="~{fragments/layout :: alerts}"></div>
 
     <!-- HERO BANNER -->
@@ -20,7 +41,7 @@
                     <i class="fa-solid fa-plus me-1"></i> Add Contractor
                 </button>
                 <div sec:authorize="!hasRole('ADMIN')" class="glass-pill px-4 py-2">
-                    <i class="fa-solid fa-shield-check text-warning"></i> <span th:text="${availableCount}">0</span> Available Now
+                    <i class="fa-solid fa-shield-halved text-warning"></i> <span th:text="${availableCount}">0</span> Available Now
                 </div>
             </div>
         </div>
@@ -100,9 +121,10 @@
             </div>
         </div>
     </section>
-</main>
+</div>
+</th:block>
 
-<!-- Admin Add Contractor Modal -->
+<!-- Admin Add Contractor Modal (kept at top level of body to avoid stacking context traps) -->
 <div sec:authorize="hasRole('ADMIN')" class="modal fade" id="addContractorModal" tabindex="-1">
     <div class="modal-dialog modal-lg">
         <div class="modal-content">
@@ -134,7 +156,6 @@
     </div>
 </div>
 
-<footer th:replace="~{fragments/layout :: publicFooter}"></footer>
 <div th:replace="~{fragments/layout :: scripts}"></div>
 </body>
 </html>

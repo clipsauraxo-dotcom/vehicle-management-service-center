@@ -144,27 +144,19 @@
                                     <form th:action="@{/inventory/parts/{id}/delete(id=${p.id})}" method="post" class="d-inline" data-confirm="Delete this spare part?">
                                         <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete Part"><i class="fa-regular fa-trash-can"></i></button>
                                     </form>
-                                    <!-- Stock Adjustment Modal -->
-                                    <div class="modal fade text-start" th:id="'stockModal' + ${p.id}" tabindex="-1">
-                                        <div class="modal-dialog"><div class="modal-content">
-                                            <form th:action="@{/inventory/parts/{id}/stock(id=${p.id})}" method="post">
-                                                <div class="modal-header"><div><h6>Stock Movement</h6><h2 class="modal-title fs-5" th:text="${p.name}">Stock</h2></div><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
-                                                <div class="modal-body">
-                                                    <div class="mb-2"><label class="form-label small fw-semibold">Transaction Type</label><select name="type" class="form-select"><option value="PURCHASE">Stock Purchase (+)</option><option value="SERVICE_RETURN">Return from Service (+)</option><option value="SERVICE_ISSUE">Issue Out (-)</option><option value="ADJUSTMENT">Manual Adjustment (+/-)</option></select></div>
-                                                    <div class="mb-2"><label class="form-label small fw-semibold">Quantity</label><input type="number" name="quantity" class="form-control" value="1" required></div>
-                                                    <div class="mb-2"><label class="form-label small fw-semibold">Unit Price (₹)</label><input type="number" step="0.01" name="unitPrice" class="form-control" th:value="${p.purchasePrice}"></div>
-                                                    <div class="mb-2"><label class="form-label small fw-semibold">Reference / PO #</label><input type="text" name="referenceCode" class="form-control" placeholder="PO-2026-..."></div>
-                                                    <div class="mb-2"><label class="form-label small fw-semibold">Remarks</label><input type="text" name="remarks" class="form-control"></div>
-                                                </div>
-                                                <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Close</button><button type="submit" class="btn btn-orange">Apply Update</button></div>
-                                            </form>
-                                        </div></div>
-                                    </div>
                                 </td>
                             </tr>
                             <tr th:if="${parts.totalElements == 0}"><td colspan="7" class="empty-state"><i class="fa-solid fa-boxes-stacked"></i><p class="mb-0">No spare parts found.</p></td></tr>
                             </tbody>
                         </table>
+                    </div>
+                    <div class="card-footer bg-white d-flex flex-wrap justify-content-between align-items-center gap-2" th:if="${parts.totalPages > 1}">
+                        <span class="small text-muted">Showing page <strong th:text="${parts.number + 1}">1</strong> of <strong th:text="${parts.totalPages}">1</strong> (<span th:text="${parts.totalElements}">0</span> total)</span>
+                        <ul class="pagination pagination-sm mb-0">
+                            <li class="page-item" th:classappend="${parts.first} ? 'disabled'"><a class="page-link" th:href="@{/inventory(page=${parts.number - 1},search=${search},category=${selectedCategory},lowStock=${lowStockOnly})}">Prev</a></li>
+                            <li class="page-item" th:each="i : ${#numbers.sequence(0, parts.totalPages - 1)}" th:classappend="${i == parts.number} ? 'active'"><a class="page-link" th:href="@{/inventory(page=${i},search=${search},category=${selectedCategory},lowStock=${lowStockOnly})}" th:text="${i + 1}">1</a></li>
+                            <li class="page-item" th:classappend="${parts.last} ? 'disabled'"><a class="page-link" th:href="@{/inventory(page=${parts.number + 1},search=${search},category=${selectedCategory},lowStock=${lowStockOnly})}">Next</a></li>
+                        </ul>
                     </div>
                 </div>
             </section>
@@ -199,6 +191,26 @@
         </main>
     </div>
 </div>
+
+<!-- Stock Adjustment Modals (placed outside .app-wrapper so Bootstrap backdrop never traps them) -->
+<th:block sec:authorize="hasRole('ADMIN')">
+    <div th:each="p : ${parts.content}" class="modal fade text-start" th:id="'stockModal' + ${p.id}" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable"><div class="modal-content">
+            <form th:action="@{/inventory/parts/{id}/stock(id=${p.id})}" method="post">
+                <div class="modal-header"><div><h6>Stock Movement</h6><h2 class="modal-title fs-5" th:text="${p.name}">Stock</h2></div><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body">
+                    <div class="mb-2"><label class="form-label small fw-semibold">Transaction Type</label><select name="type" class="form-select"><option value="PURCHASE">Stock Purchase (+)</option><option value="SERVICE_RETURN">Return from Service (+)</option><option value="SERVICE_ISSUE">Issue Out (-)</option><option value="ADJUSTMENT">Manual Adjustment (+/-)</option></select></div>
+                    <div class="mb-2"><label class="form-label small fw-semibold">Quantity</label><input type="number" name="quantity" class="form-control" value="1" required></div>
+                    <div class="mb-2"><label class="form-label small fw-semibold">Unit Price (₹)</label><input type="number" step="0.01" name="unitPrice" class="form-control" th:value="${p.purchasePrice}"></div>
+                    <div class="mb-2"><label class="form-label small fw-semibold">Reference / PO #</label><input type="text" name="referenceCode" class="form-control" placeholder="PO-2026-..."></div>
+                    <div class="mb-2"><label class="form-label small fw-semibold">Remarks</label><input type="text" name="remarks" class="form-control"></div>
+                </div>
+                <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Close</button><button type="submit" class="btn btn-orange">Apply Update</button></div>
+            </form>
+        </div></div>
+    </div>
+</th:block>
+
 <div th:replace="~{fragments/layout :: scripts}"></div>
 </body>
 </html>

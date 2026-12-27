@@ -50,9 +50,23 @@ public class SettingController {
                               @RequestParam BigDecimal basePrice,
                               @RequestParam BigDecimal estimatedHours,
                               RedirectAttributes ra) {
-        ServiceCategory cat = new ServiceCategory(name.trim(), description, basePrice, estimatedHours);
+        String cleanName = name != null ? name.trim() : "";
+        if (cleanName.isEmpty()) {
+            ra.addFlashAttribute("errorMessage", "Service category name is required.");
+            return "redirect:/settings";
+        }
+        if (categoryRepository.findByNameIgnoreCase(cleanName).isPresent()) {
+            ra.addFlashAttribute("errorMessage", "Service category '" + cleanName + "' already exists.");
+            return "redirect:/settings";
+        }
+        if (basePrice == null || basePrice.compareTo(BigDecimal.ZERO) < 0
+                || estimatedHours == null || estimatedHours.compareTo(BigDecimal.ZERO) <= 0) {
+            ra.addFlashAttribute("errorMessage", "Base price must be non-negative and estimated hours must be greater than zero.");
+            return "redirect:/settings";
+        }
+        ServiceCategory cat = new ServiceCategory(cleanName, description, basePrice, estimatedHours);
         categoryRepository.save(cat);
-        ra.addFlashAttribute("successMessage", "Service category '" + name + "' added.");
+        ra.addFlashAttribute("successMessage", "Service category '" + cleanName + "' added.");
         return "redirect:/settings";
     }
 

@@ -9,18 +9,44 @@ document.addEventListener('DOMContentLoaded', () => {
             backdrop?.classList.toggle('show');
         });
     }
+    const closeSidebar = () => {
+        sidebar?.classList.remove('open');
+        backdrop?.classList.remove('show');
+    };
     if (backdrop && sidebar) {
-        backdrop.addEventListener('click', () => {
-            sidebar.classList.remove('open');
-            backdrop.classList.remove('show');
+        backdrop.addEventListener('click', closeSidebar);
+    }
+    if (sidebar) {
+        sidebar.querySelectorAll('a.sidebar-link').forEach(link => {
+            link.addEventListener('click', () => {
+                if (window.innerWidth < 992) closeSidebar();
+            });
+        });
+    }
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeSidebar();
+    });
+
+    // Auto-close collapsed public navbar on mobile when navigating via anchor or link
+    const publicMenu = document.getElementById('publicNavbarMenu');
+    if (publicMenu) {
+        publicMenu.querySelectorAll('a.nav-link:not(.dropdown-toggle), a.dropdown-item, a.btn').forEach(link => {
+            link.addEventListener('click', () => {
+                if (publicMenu.classList.contains('show') && window.bootstrap?.Collapse) {
+                    const collapse = bootstrap.Collapse.getOrCreateInstance(publicMenu, { toggle: false });
+                    collapse.hide();
+                }
+            });
         });
     }
 
     // Auto-dismiss non-permanent flash alerts after 5.5s
     document.querySelectorAll('.alert-auto-dismiss').forEach(el => {
         setTimeout(() => {
-            const bsAlert = bootstrap.Alert.getOrCreateInstance(el);
-            bsAlert.close();
+            if (window.bootstrap?.Alert) {
+                const bsAlert = bootstrap.Alert.getOrCreateInstance(el);
+                bsAlert.close();
+            }
         }, 5500);
     });
 
@@ -46,8 +72,19 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    // Scroll Reveal Animations using IntersectionObserver
+    // Scroll Reveal Animations using IntersectionObserver (with reliable anchor/viewport fallback)
     const revealEls = document.querySelectorAll('.reveal');
+    const revealVisibleNow = () => {
+        const vh = window.innerHeight || document.documentElement.clientHeight;
+        revealEls.forEach(el => {
+            if (el.classList.contains('is-visible')) return;
+            const rect = el.getBoundingClientRect();
+            if (rect.top < vh + 40 && rect.bottom > -40) {
+                el.classList.add('is-visible');
+            }
+        });
+    };
+
     if (revealEls.length > 0 && 'IntersectionObserver' in window) {
         const io = new IntersectionObserver((entries) => {
             entries.forEach(entry => {
@@ -56,8 +93,11 @@ document.addEventListener('DOMContentLoaded', () => {
                     io.unobserve(entry.target);
                 }
             });
-        }, { threshold: 0.12, rootMargin: '0px 0px -30px 0px' });
+        }, { threshold: 0.02, rootMargin: '40px 0px 40px 0px' });
         revealEls.forEach(el => io.observe(el));
+        revealVisibleNow();
+        window.addEventListener('hashchange', () => setTimeout(revealVisibleNow, 80));
+        window.addEventListener('scroll', revealVisibleNow, { passive: true });
     } else {
         revealEls.forEach(el => el.classList.add('is-visible'));
     }
@@ -93,7 +133,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         cio.unobserve(entry.target);
                     }
                 });
-            }, { threshold: 0.25 });
+            }, { threshold: 0.1 });
             counters.forEach(c => cio.observe(c));
         } else {
             counters.forEach(animateCounter);

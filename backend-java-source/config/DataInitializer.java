@@ -108,10 +108,9 @@ public class DataInitializer implements CommandLineRunner {
         settingService.setValue("appointment.time_slots", settingService.getValue("appointment.time_slots",
                 "09:00 AM - 11:00 AM,11:00 AM - 01:00 PM,02:00 PM - 04:00 PM,04:00 PM - 06:00 PM"), "Available Time Slots");
 
-        // Always ensure sample reviews & partner contractors exist even on upgraded dev DBs
-        seedReviewsAndContractors();
-
         if (userRepository.count() > 0) {
+            // Ensure sample reviews & partner contractors exist and have valid categories on existing DBs
+            seedReviewsAndContractors();
             return; // Do not overwrite existing database records
         }
 
@@ -273,19 +272,19 @@ public class DataInitializer implements CommandLineRunner {
                     .forEach(reviewRepository::delete);
         }
 
+        List<ServiceCategory> cats = categoryRepository.findAll();
+        ServiceCategory periodic = cats.stream().filter(c -> c.getName().contains("Periodic")).findFirst().orElse(cats.isEmpty() ? null : cats.get(0));
+        ServiceCategory brake = cats.stream().filter(c -> c.getName().contains("Brake")).findFirst().orElse(periodic);
+        ServiceCategory ac = cats.stream().filter(c -> c.getName().contains("AC")).findFirst().orElse(periodic);
+        ServiceCategory engine = cats.stream().filter(c -> c.getName().contains("Engine")).findFirst().orElse(periodic);
+        ServiceCategory wheel = cats.stream().filter(c -> c.getName().contains("Wheel")).findFirst().orElse(periodic);
+        ServiceCategory detailing = cats.stream().filter(c -> c.getName().contains("Detail") || c.getName().contains("Wash")).findFirst().orElse(periodic);
+
+        User arjun = userRepository.findByEmailIgnoreCase("arjun@example.com").orElse(null);
+        User priya = userRepository.findByEmailIgnoreCase("priya@example.com").orElse(null);
+        User karthik = userRepository.findByEmailIgnoreCase("karthik@example.com").orElse(null);
+
         if (reviewRepository.count() == 0) {
-            List<ServiceCategory> cats = categoryRepository.findAll();
-            ServiceCategory periodic = cats.stream().filter(c -> c.getName().contains("Periodic")).findFirst().orElse(cats.isEmpty() ? null : cats.get(0));
-            ServiceCategory brake = cats.stream().filter(c -> c.getName().contains("Brake")).findFirst().orElse(periodic);
-            ServiceCategory ac = cats.stream().filter(c -> c.getName().contains("AC")).findFirst().orElse(periodic);
-            ServiceCategory engine = cats.stream().filter(c -> c.getName().contains("Engine")).findFirst().orElse(periodic);
-            ServiceCategory wheel = cats.stream().filter(c -> c.getName().contains("Wheel")).findFirst().orElse(periodic);
-            ServiceCategory detailing = cats.stream().filter(c -> c.getName().contains("Detail") || c.getName().contains("Wash")).findFirst().orElse(periodic);
-
-            User arjun = userRepository.findByEmailIgnoreCase("arjun@example.com").orElse(null);
-            User priya = userRepository.findByEmailIgnoreCase("priya@example.com").orElse(null);
-            User karthik = userRepository.findByEmailIgnoreCase("karthik@example.com").orElse(null);
-
             LocalDateTime now = LocalDateTime.now();
             saveReview(arjun, "Arjun Mehta", "2022 Hyundai Creta SX · 24,500 km", periodic, 5, true,
                     "Clear estimate and smooth live tracking",
@@ -319,6 +318,30 @@ public class DataInitializer implements CommandLineRunner {
                     "Fair pricing compared to authorized showroom",
                     "Quoted almost 40% less than the dealer for AC coil cleaning and gas top-up. Car smells fresh now and cooling is steady. Digital invoice had proper GST breakup which helped me claim reimbursement.",
                     now.minusDays(114));
+        } else if (!cats.isEmpty()) {
+            // Backfill service categories on previously seeded reviews that were inserted with null category
+            for (CustomerReview r : reviewRepository.findAll()) {
+                if (r.getServiceCategory() == null && r.getTitle() != null) {
+                    ServiceCategory matched = switch (r.getTitle()) {
+                        case "Clear estimate and smooth live tracking", "Good mechanical work, delivery was delayed" -> periodic;
+                        case "Brake squeak is gone, slight wait at billing" -> brake;
+                        case "Found the misfire issue quickly" -> engine;
+                        case "AC cools much better in traffic now", "Fair pricing compared to authorized showroom" -> ac;
+                        case "Steering pull fixed after 3D alignment" -> wheel;
+                        case "Thorough interior cleaning without harsh smell" -> detailing;
+                        default -> null;
+                    };
+                    if (matched != null) {
+                        r.setServiceCategory(matched);
+                        if (r.getUser() == null) {
+                            if ("Arjun Mehta".equals(r.getReviewerName())) r.setUser(arjun);
+                            else if ("Priya Menon".equals(r.getReviewerName())) r.setUser(priya);
+                            else if ("Karthik Reddy".equals(r.getReviewerName())) r.setUser(karthik);
+                        }
+                        reviewRepository.save(r);
+                    }
+                }
+            }
         }
         if (contractorRepository.count() == 0) {
             saveContractor("Apex Paint & Bodyworks", "Manoj Deshmukh", "Denting & Painting", "+91 98451 60101", "apexbody@autocare-partner.in", "Bengaluru", 12, new BigDecimal("4.9"), 340, "From ₹2,499 / panel", "Dust-free paint booth, OEM color-match computerized mixing, and insurance claim body repair.", AvailabilityStatus.AVAILABLE);

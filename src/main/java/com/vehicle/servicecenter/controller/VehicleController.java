@@ -139,6 +139,9 @@ public class VehicleController {
                          BindingResult result,
                          RedirectAttributes ra,
                          Model model) {
+        if (securityService.isMechanic()) {
+            throw new AccessDeniedException("Mechanics cannot modify customer vehicles.");
+        }
         if (result.hasErrors()) {
             populateFormOptions(model);
             model.addAttribute("editMode", true);
@@ -159,6 +162,9 @@ public class VehicleController {
 
     @PostMapping("/{id}/delete")
     public String delete(@PathVariable Long id, RedirectAttributes ra) {
+        if (securityService.isMechanic()) {
+            throw new AccessDeniedException("Mechanics cannot delete customer vehicles.");
+        }
         try {
             Long enforcedCustomerId = securityService.isCustomer() ? securityService.getCurrentCustomer().getId() : null;
             vehicleService.deleteVehicle(id, enforcedCustomerId);

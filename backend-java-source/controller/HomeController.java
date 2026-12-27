@@ -53,4 +53,9 @@ public class HomeController {
     public String accessDenied() {
         return "error/403";
     }
+
+    @GetMapping("/favicon.ico")
+    public String favicon() {
+        return "forward:/images/autocare-logo.jpg";
+    }
 }

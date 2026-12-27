@@ -60,6 +60,9 @@ public class BillingServiceImpl implements BillingService {
 
     @Override
     public Invoice findById(Long id) {
+        if (securityService.isMechanic()) {
+            throw new AccessDeniedException("Mechanics do not have access to billing invoices.");
+        }
         Invoice invoice = invoiceRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Invoice not found with ID: " + id));
         if (securityService.isCustomer()) {

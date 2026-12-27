@@ -11,4 +11,5 @@ public interface InventoryTransactionRepository extends JpaRepository<InventoryT
     List<InventoryTransaction> findBySparePart_IdOrderByTransactionDateDesc(Long partId);
     Page<InventoryTransaction> findAllByOrderByTransactionDateDesc(Pageable pageable);
     long countBySparePart_Id(Long partId);
+    void deleteBySparePart_Id(Long partId);
 }

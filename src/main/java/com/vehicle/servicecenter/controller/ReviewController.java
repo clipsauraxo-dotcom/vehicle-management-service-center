@@ -67,14 +67,20 @@ public class ReviewController {
                          @RequestParam(required = false) String vehicleModel,
                          @RequestParam(required = false) Long serviceCategoryId,
                          RedirectAttributes ra) {
+        String cleanTitle = title != null ? title.trim() : "";
+        String cleanComment = comment != null ? comment.trim() : "";
+        if (cleanTitle.isEmpty() || cleanComment.isEmpty()) {
+            ra.addFlashAttribute("errorMessage", "Review headline and comments cannot be empty.");
+            return "redirect:/reviews";
+        }
         User user = securityService.getCurrentUser();
         CustomerReview review = new CustomerReview();
         review.setUser(user);
         review.setReviewerName(user.getFullName());
-        review.setVehicleModel(vehicleModel != null ? vehicleModel.trim() : null);
-        review.setRating(Math.max(1, Math.min(5, rating)));
-        review.setTitle(title.trim());
-        review.setComment(comment.trim());
+        review.setVehicleModel(vehicleModel != null && !vehicleModel.isBlank() ? vehicleModel.trim() : null);
+        review.setRating(rating != null ? Math.max(1, Math.min(5, rating)) : 5);
+        review.setTitle(cleanTitle);
+        review.setComment(cleanComment);
         // Mark as Verified only if the customer actually has a recorded service job
         boolean hasServiceHistory = securityService.getCurrentCustomerOptional()
                 .map(c -> serviceJobRepository.countByCustomer_Id(c.getId()) > 0)
@@ -84,14 +90,20 @@ public class ReviewController {
             categoryRepository.findById(serviceCategoryId).ifPresent(review::setServiceCategory);
         }
         reviewRepository.save(review);
-        ra.addFlashAttribute("successMessage", "Thank you! Your verified review has been published.");
+        ra.addFlashAttribute("successMessage", hasServiceHistory
+                ? "Thank you! Your verified review has been published."
+                : "Thank you! Your review has been published.");
         return "redirect:/reviews";
     }
 
     @PostMapping("/{id}/delete")
     public String delete(@PathVariable Long id, RedirectAttributes ra) {
-        reviewRepository.deleteById(id);
-        ra.addFlashAttribute("successMessage", "Review removed.");
+        if (reviewRepository.existsById(id)) {
+            reviewRepository.deleteById(id);
+            ra.addFlashAttribute("successMessage", "Review removed.");
+        } else {
+            ra.addFlashAttribute("errorMessage", "Review not found.");
+        }
         return "redirect:/reviews";
     }
 }

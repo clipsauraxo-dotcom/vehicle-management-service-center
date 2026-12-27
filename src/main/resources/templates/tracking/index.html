@@ -49,7 +49,7 @@
                 <div class="card mb-4">
                     <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
                         <div>
-                            <span class="fs-5 fw-bold me-2" style="color:var(--navy-900);" th:text="${tracking.vehicleModel}">Model</span>
+                            <span class="fs-5 fw-bold me-2" style="color:var(--primary);" th:text="${tracking.vehicleModel}">Model</span>
                             <span class="badge bg-dark" th:text="${tracking.vehicleRegistration}">KA01</span>
                         </div>
                         <div class="text-end">
@@ -133,6 +133,14 @@
 <script>
     const panel = document.getElementById('trackingPanel');
     if (panel) {
+        const escapeHtml = (str) => String(str ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+        const safeClass = (str) => String(str ?? '').replace(/[^a-zA-Z0-9_-]/g, '');
+
         const code = panel.getAttribute('data-service-code');
         setInterval(async () => {
             try {
@@ -152,11 +160,11 @@
                 }
                 const stepper = document.getElementById('trackStepper');
                 stepper.innerHTML = d.stages.map(s =>
-                    `<div class="track-step ${s.state}"><div class="step-icon"><i class="fa-solid ${s.icon}"></i></div><div class="step-label">${s.label}</div></div>`
+                    `<div class="track-step ${safeClass(s.state)}"><div class="step-icon"><i class="fa-solid ${safeClass(s.icon)}"></i></div><div class="step-label">${escapeHtml(s.label)}</div></div>`
                 ).join('');
                 const hist = document.getElementById('trackHistory');
                 hist.innerHTML = d.history.map(h =>
-                    `<div class="history-item"><div class="d-flex justify-content-between flex-wrap"><strong>${h.stageLabel}</strong><span class="small text-muted">${h.changedAt}</span></div><div class="small text-dark">${h.notes || ''}</div><div class="small text-muted">Updated by: ${h.updatedBy}</div></div>`
+                    `<div class="history-item"><div class="d-flex justify-content-between flex-wrap"><strong>${escapeHtml(h.stageLabel)}</strong><span class="small text-muted">${escapeHtml(h.changedAt)}</span></div><div class="small text-dark">${escapeHtml(h.notes || '')}</div><div class="small text-muted">Updated by: ${escapeHtml(h.updatedBy)}</div></div>`
                 ).join('');
             } catch (e) { /* silently retry on next poll */ }
         }, 15000);

@@ -16,7 +16,7 @@
 </head>
 
 <body>
-<!-- Public Top Categorized Navigation Bar (for Showcase, Reviews, Contractors pages) -->
+<!-- Public Top Categorized Navigation Bar (for Showcase, Reviews, Contractors, Auth pages) -->
 <nav th:fragment="publicNav" class="navbar navbar-expand-lg navbar-dark sticky-top public-navbar">
     <div class="container">
         <a class="navbar-brand d-flex align-items-center gap-2" th:href="@{/}">
@@ -26,7 +26,7 @@
                 <div class="brand-sub" style="color:#8FD4D1;">Service &amp; Care Hub</div>
             </div>
         </a>
-        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#publicNavbarMenu">
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#publicNavbarMenu" aria-controls="publicNavbarMenu" aria-expanded="false" aria-label="Toggle navigation">
             <span class="navbar-toggler-icon"></span>
         </button>
         <div class="collapse navbar-collapse" id="publicNavbarMenu">
@@ -35,10 +35,10 @@
                     <a class="nav-link" th:classappend="${currentUri == '/' or currentUri == '/home'} ? 'active'" th:href="@{/}"><i class="fa-solid fa-house me-1"></i> Home</a>
                 </li>
                 <li class="nav-item dropdown">
-                    <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown"><i class="fa-solid fa-layer-group me-1"></i> Services</a>
+                    <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false"><i class="fa-solid fa-layer-group me-1"></i> Services</a>
                     <div class="dropdown-menu mega-dropdown shadow-lg">
                         <h6 class="px-2 pb-2 mb-1 border-bottom">Categorized Service Menu</h6>
-                        <a th:each="cat : ${navCategories}" class="dropdown-item d-flex justify-content-between align-items-center" th:href="@{/appointments/new}">
+                        <a th:each="cat : ${navCategories}" class="dropdown-item d-flex justify-content-between align-items-center" th:href="@{/appointments/new(categoryId=${cat.id})}">
                             <span><i class="fa-solid fa-wrench text-warning me-2"></i><strong th:text="${cat.name}">Service</strong></span>
                             <span class="badge bg-light text-dark border ms-2">₹<span th:text="${#numbers.formatDecimal(cat.basePrice,1,'COMMA',0,'POINT')}">0</span></span>
                         </a>
@@ -47,20 +47,20 @@
                     </div>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link" th:classappend="${#strings.startsWith(currentUri,'/tracking')} ? 'active'" th:href="@{/tracking}"><i class="fa-solid fa-location-crosshairs me-1"></i> Track Car</a>
+                    <a class="nav-link" th:classappend="${#strings.startsWith(currentUri ?: '','/tracking')} ? 'active'" th:href="@{/tracking}"><i class="fa-solid fa-location-crosshairs me-1"></i> Track Car</a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link" th:classappend="${#strings.startsWith(currentUri,'/reviews')} ? 'active'" th:href="@{/reviews}"><i class="fa-solid fa-star me-1 text-warning"></i> Ratings &amp; Reviews</a>
+                    <a class="nav-link" th:classappend="${#strings.startsWith(currentUri ?: '','/reviews')} ? 'active'" th:href="@{/reviews}"><i class="fa-solid fa-star me-1 text-warning"></i> Ratings &amp; Reviews</a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link" th:classappend="${#strings.startsWith(currentUri,'/contractors')} ? 'active'" th:href="@{/contractors}"><i class="fa-solid fa-handshake me-1"></i> Contractors</a>
+                    <a class="nav-link" th:classappend="${#strings.startsWith(currentUri ?: '','/contractors')} ? 'active'" th:href="@{/contractors}"><i class="fa-solid fa-handshake me-1"></i> Contractors</a>
                 </li>
             </ul>
-            <div class="d-flex gap-2 align-items-center">
+            <div class="d-flex gap-2 align-items-center mt-2 mt-lg-0">
                 <a sec:authorize="hasRole('ADMIN')" th:href="@{/admin/dashboard}" class="btn btn-orange btn-sm px-3"><i class="fa-solid fa-gauge-high me-1"></i> Admin Console</a>
                 <a sec:authorize="hasRole('MECHANIC')" th:href="@{/mechanic/dashboard}" class="btn btn-orange btn-sm px-3"><i class="fa-solid fa-wrench me-1"></i> Mechanic Hub</a>
                 <a sec:authorize="hasRole('CUSTOMER')" th:href="@{/customer/dashboard}" class="btn btn-orange btn-sm px-3"><i class="fa-solid fa-car me-1"></i> My Garage</a>
-                <a sec:authorize="isAnonymous()" th:href="@{/login}" class="btn btn-outline-light btn-sm px-3">Sign In</a>
+                <a sec:authorize="isAnonymous()" th:href="@{/login}" class="btn btn-outline-light btn-sm px-3" th:classappend="${currentUri == '/login'} ? 'active'">Sign In</a>
                 <a sec:authorize="isAnonymous()" th:href="@{/register}" class="btn btn-orange btn-sm px-3">Book Service</a>
             </div>
         </div>
@@ -85,7 +85,7 @@
             <div class="col-6 col-lg-2">
                 <h6 class="mb-3">Services</h6>
                 <ul class="list-unstyled small d-grid gap-2">
-                    <li th:each="cat, stat : ${navCategories}" th:if="${stat.index < 5}"><a th:href="@{/appointments/new}" th:text="${cat.name}">Service</a></li>
+                    <li th:each="cat, stat : ${navCategories}" th:if="${stat.index < 5}"><a th:href="@{/appointments/new(categoryId=${cat.id})}" th:text="${cat.name}">Service</a></li>
                 </ul>
             </div>
             <div class="col-6 col-lg-3">
@@ -127,36 +127,36 @@
     <div sec:authorize="hasRole('ADMIN')">
         <div class="sidebar-section">Overview</div>
         <ul class="sidebar-nav">
-            <li><a th:href="@{/admin/dashboard}" class="sidebar-link" th:classappend="${#strings.startsWith(currentUri,'/admin/dashboard') ? 'active' : ''}"><i class="fa-solid fa-gauge-high"></i><span>Dashboard</span></a></li>
+            <li><a th:href="@{/admin/dashboard}" class="sidebar-link" th:classappend="${#strings.startsWith(currentUri ?: '','/admin/dashboard') ? 'active' : ''}"><i class="fa-solid fa-gauge-high"></i><span>Dashboard</span></a></li>
             <li><a th:href="@{/}" class="sidebar-link"><i class="fa-solid fa-globe"></i><span>Public Website</span></a></li>
-            <li><a th:href="@{/reports}" class="sidebar-link" th:classappend="${#strings.startsWith(currentUri,'/reports') ? 'active' : ''}"><i class="fa-solid fa-chart-line"></i><span>Reports &amp; Analytics</span></a></li>
+            <li><a th:href="@{/reports}" class="sidebar-link" th:classappend="${#strings.startsWith(currentUri ?: '','/reports') ? 'active' : ''}"><i class="fa-solid fa-chart-line"></i><span>Reports &amp; Analytics</span></a></li>
         </ul>
 
         <div class="sidebar-section">Operations</div>
         <ul class="sidebar-nav">
-            <li><a th:href="@{/appointments}" class="sidebar-link" th:classappend="${#strings.startsWith(currentUri,'/appointments') ? 'active' : ''}"><i class="fa-solid fa-calendar-check"></i><span>Appointments</span></a></li>
-            <li><a th:href="@{/services}" class="sidebar-link" th:classappend="${#strings.startsWith(currentUri,'/services') ? 'active' : ''}"><i class="fa-solid fa-screwdriver-wrench"></i><span>Service Jobs</span></a></li>
-            <li><a th:href="@{/tracking}" class="sidebar-link" th:classappend="${#strings.startsWith(currentUri,'/tracking') ? 'active' : ''}"><i class="fa-solid fa-location-crosshairs"></i><span>Live Tracking</span></a></li>
-            <li><a th:href="@{/history}" class="sidebar-link" th:classappend="${#strings.startsWith(currentUri,'/history') ? 'active' : ''}"><i class="fa-solid fa-clock-rotate-left"></i><span>Service History</span></a></li>
+            <li><a th:href="@{/appointments}" class="sidebar-link" th:classappend="${#strings.startsWith(currentUri ?: '','/appointments') ? 'active' : ''}"><i class="fa-solid fa-calendar-check"></i><span>Appointments</span></a></li>
+            <li><a th:href="@{/services}" class="sidebar-link" th:classappend="${#strings.startsWith(currentUri ?: '','/services') ? 'active' : ''}"><i class="fa-solid fa-screwdriver-wrench"></i><span>Service Jobs</span></a></li>
+            <li><a th:href="@{/tracking}" class="sidebar-link" th:classappend="${#strings.startsWith(currentUri ?: '','/tracking') ? 'active' : ''}"><i class="fa-solid fa-location-crosshairs"></i><span>Live Tracking</span></a></li>
+            <li><a th:href="@{/history}" class="sidebar-link" th:classappend="${#strings.startsWith(currentUri ?: '','/history') ? 'active' : ''}"><i class="fa-solid fa-clock-rotate-left"></i><span>Service History</span></a></li>
         </ul>
 
         <div class="sidebar-section">Management</div>
         <ul class="sidebar-nav">
-            <li><a th:href="@{/customers}" class="sidebar-link" th:classappend="${#strings.startsWith(currentUri,'/customers') ? 'active' : ''}"><i class="fa-solid fa-users"></i><span>Customers</span></a></li>
-            <li><a th:href="@{/vehicles}" class="sidebar-link" th:classappend="${#strings.startsWith(currentUri,'/vehicles') ? 'active' : ''}"><i class="fa-solid fa-car"></i><span>Vehicles</span></a></li>
-            <li><a th:href="@{/mechanics}" class="sidebar-link" th:classappend="${#strings.startsWith(currentUri,'/mechanics') ? 'active' : ''}"><i class="fa-solid fa-user-gear"></i><span>Mechanics</span></a></li>
-            <li><a th:href="@{/contractors}" class="sidebar-link" th:classappend="${#strings.startsWith(currentUri,'/contractors') ? 'active' : ''}"><i class="fa-solid fa-handshake"></i><span>Contractors</span></a></li>
-            <li><a th:href="@{/inventory}" class="sidebar-link" th:classappend="${#strings.startsWith(currentUri,'/inventory') ? 'active' : ''}"><i class="fa-solid fa-boxes-stacked"></i><span>Spare Parts</span></a></li>
-            <li><a th:href="@{/invoices}" class="sidebar-link" th:classappend="${#strings.startsWith(currentUri,'/invoices') ? 'active' : ''}"><i class="fa-solid fa-file-invoice-dollar"></i><span>Billing &amp; Invoices</span></a></li>
-            <li><a th:href="@{/reviews}" class="sidebar-link" th:classappend="${#strings.startsWith(currentUri,'/reviews') ? 'active' : ''}"><i class="fa-solid fa-star"></i><span>Ratings &amp; Reviews</span></a></li>
+            <li><a th:href="@{/customers}" class="sidebar-link" th:classappend="${#strings.startsWith(currentUri ?: '','/customers') ? 'active' : ''}"><i class="fa-solid fa-users"></i><span>Customers</span></a></li>
+            <li><a th:href="@{/vehicles}" class="sidebar-link" th:classappend="${#strings.startsWith(currentUri ?: '','/vehicles') ? 'active' : ''}"><i class="fa-solid fa-car"></i><span>Vehicles</span></a></li>
+            <li><a th:href="@{/mechanics}" class="sidebar-link" th:classappend="${#strings.startsWith(currentUri ?: '','/mechanics') ? 'active' : ''}"><i class="fa-solid fa-user-gear"></i><span>Mechanics</span></a></li>
+            <li><a th:href="@{/contractors}" class="sidebar-link" th:classappend="${#strings.startsWith(currentUri ?: '','/contractors') ? 'active' : ''}"><i class="fa-solid fa-handshake"></i><span>Contractors</span></a></li>
+            <li><a th:href="@{/inventory}" class="sidebar-link" th:classappend="${#strings.startsWith(currentUri ?: '','/inventory') ? 'active' : ''}"><i class="fa-solid fa-boxes-stacked"></i><span>Spare Parts</span></a></li>
+            <li><a th:href="@{/invoices}" class="sidebar-link" th:classappend="${#strings.startsWith(currentUri ?: '','/invoices') ? 'active' : ''}"><i class="fa-solid fa-file-invoice-dollar"></i><span>Billing &amp; Invoices</span></a></li>
+            <li><a th:href="@{/reviews}" class="sidebar-link" th:classappend="${#strings.startsWith(currentUri ?: '','/reviews') ? 'active' : ''}"><i class="fa-solid fa-star"></i><span>Ratings &amp; Reviews</span></a></li>
         </ul>
 
         <div class="sidebar-section">System</div>
         <ul class="sidebar-nav">
-            <li><a th:href="@{/notifications}" class="sidebar-link" th:classappend="${#strings.startsWith(currentUri,'/notifications') ? 'active' : ''}"><i class="fa-solid fa-bell"></i><span>Notifications</span>
-                <span th:if="${unreadNotifications > 0}" class="badge bg-danger ms-auto" th:text="${unreadNotifications}">0</span></a></li>
-            <li><a th:href="@{/settings}" class="sidebar-link" th:classappend="${#strings.startsWith(currentUri,'/settings') ? 'active' : ''}"><i class="fa-solid fa-sliders"></i><span>Settings</span></a></li>
-            <li><a th:href="@{/profile}" class="sidebar-link" th:classappend="${#strings.startsWith(currentUri,'/profile') ? 'active' : ''}"><i class="fa-solid fa-user-circle"></i><span>My Profile</span></a></li>
+            <li><a th:href="@{/notifications}" class="sidebar-link" th:classappend="${#strings.startsWith(currentUri ?: '','/notifications') ? 'active' : ''}"><i class="fa-solid fa-bell"></i><span>Notifications</span>
+                <span th:if="${unreadNotifications != null and unreadNotifications > 0}" class="badge bg-danger ms-auto" th:text="${unreadNotifications}">0</span></a></li>
+            <li><a th:href="@{/settings}" class="sidebar-link" th:classappend="${#strings.startsWith(currentUri ?: '','/settings') ? 'active' : ''}"><i class="fa-solid fa-sliders"></i><span>Settings</span></a></li>
+            <li><a th:href="@{/profile}" class="sidebar-link" th:classappend="${#strings.startsWith(currentUri ?: '','/profile') ? 'active' : ''}"><i class="fa-solid fa-user-circle"></i><span>My Profile</span></a></li>
         </ul>
     </div>
 
@@ -164,18 +164,19 @@
     <div sec:authorize="hasRole('MECHANIC')">
         <div class="sidebar-section">Workspace</div>
         <ul class="sidebar-nav">
-            <li><a th:href="@{/mechanic/dashboard}" class="sidebar-link" th:classappend="${#strings.startsWith(currentUri,'/mechanic/dashboard') ? 'active' : ''}"><i class="fa-solid fa-gauge-high"></i><span>My Dashboard</span></a></li>
-            <li><a th:href="@{/services}" class="sidebar-link" th:classappend="${#strings.startsWith(currentUri,'/services') ? 'active' : ''}"><i class="fa-solid fa-screwdriver-wrench"></i><span>Assigned Jobs</span></a></li>
-            <li><a th:href="@{/tracking}" class="sidebar-link" th:classappend="${#strings.startsWith(currentUri,'/tracking') ? 'active' : ''}"><i class="fa-solid fa-route"></i><span>Job Tracker</span></a></li>
-            <li><a th:href="@{/inventory}" class="sidebar-link" th:classappend="${#strings.startsWith(currentUri,'/inventory') ? 'active' : ''}"><i class="fa-solid fa-boxes-stacked"></i><span>Parts Stock</span></a></li>
-            <li><a th:href="@{/contractors}" class="sidebar-link" th:classappend="${#strings.startsWith(currentUri,'/contractors') ? 'active' : ''}"><i class="fa-solid fa-handshake"></i><span>Contractors</span></a></li>
-            <li><a th:href="@{/history}" class="sidebar-link" th:classappend="${#strings.startsWith(currentUri,'/history') ? 'active' : ''}"><i class="fa-solid fa-clock-rotate-left"></i><span>Completed Jobs</span></a></li>
+            <li><a th:href="@{/mechanic/dashboard}" class="sidebar-link" th:classappend="${#strings.startsWith(currentUri ?: '','/mechanic/dashboard') ? 'active' : ''}"><i class="fa-solid fa-gauge-high"></i><span>My Dashboard</span></a></li>
+            <li><a th:href="@{/services}" class="sidebar-link" th:classappend="${#strings.startsWith(currentUri ?: '','/services') ? 'active' : ''}"><i class="fa-solid fa-screwdriver-wrench"></i><span>Assigned Jobs</span></a></li>
+            <li><a th:href="@{/tracking}" class="sidebar-link" th:classappend="${#strings.startsWith(currentUri ?: '','/tracking') ? 'active' : ''}"><i class="fa-solid fa-route"></i><span>Job Tracker</span></a></li>
+            <li><a th:href="@{/inventory}" class="sidebar-link" th:classappend="${#strings.startsWith(currentUri ?: '','/inventory') ? 'active' : ''}"><i class="fa-solid fa-boxes-stacked"></i><span>Parts Stock</span></a></li>
+            <li><a th:href="@{/contractors}" class="sidebar-link" th:classappend="${#strings.startsWith(currentUri ?: '','/contractors') ? 'active' : ''}"><i class="fa-solid fa-handshake"></i><span>Contractors</span></a></li>
+            <li><a th:href="@{/reviews}" class="sidebar-link" th:classappend="${#strings.startsWith(currentUri ?: '','/reviews') ? 'active' : ''}"><i class="fa-solid fa-star"></i><span>Ratings &amp; Reviews</span></a></li>
+            <li><a th:href="@{/history}" class="sidebar-link" th:classappend="${#strings.startsWith(currentUri ?: '','/history') ? 'active' : ''}"><i class="fa-solid fa-clock-rotate-left"></i><span>Completed Jobs</span></a></li>
         </ul>
         <div class="sidebar-section">Account</div>
         <ul class="sidebar-nav">
-            <li><a th:href="@{/notifications}" class="sidebar-link" th:classappend="${#strings.startsWith(currentUri,'/notifications') ? 'active' : ''}"><i class="fa-solid fa-bell"></i><span>Notifications</span>
-                <span th:if="${unreadNotifications > 0}" class="badge bg-danger ms-auto" th:text="${unreadNotifications}">0</span></a></li>
-            <li><a th:href="@{/profile}" class="sidebar-link" th:classappend="${#strings.startsWith(currentUri,'/profile') ? 'active' : ''}"><i class="fa-solid fa-user-circle"></i><span>My Profile</span></a></li>
+            <li><a th:href="@{/notifications}" class="sidebar-link" th:classappend="${#strings.startsWith(currentUri ?: '','/notifications') ? 'active' : ''}"><i class="fa-solid fa-bell"></i><span>Notifications</span>
+                <span th:if="${unreadNotifications != null and unreadNotifications > 0}" class="badge bg-danger ms-auto" th:text="${unreadNotifications}">0</span></a></li>
+            <li><a th:href="@{/profile}" class="sidebar-link" th:classappend="${#strings.startsWith(currentUri ?: '','/profile') ? 'active' : ''}"><i class="fa-solid fa-user-circle"></i><span>My Profile</span></a></li>
         </ul>
     </div>
 
@@ -183,21 +184,32 @@
     <div sec:authorize="hasRole('CUSTOMER')">
         <div class="sidebar-section">Customer Portal</div>
         <ul class="sidebar-nav">
-            <li><a th:href="@{/customer/dashboard}" class="sidebar-link" th:classappend="${#strings.startsWith(currentUri,'/customer/dashboard') ? 'active' : ''}"><i class="fa-solid fa-gauge-high"></i><span>Dashboard</span></a></li>
+            <li><a th:href="@{/customer/dashboard}" class="sidebar-link" th:classappend="${#strings.startsWith(currentUri ?: '','/customer/dashboard') ? 'active' : ''}"><i class="fa-solid fa-gauge-high"></i><span>Dashboard</span></a></li>
             <li><a th:href="@{/}" class="sidebar-link"><i class="fa-solid fa-globe"></i><span>Browse Services</span></a></li>
-            <li><a th:href="@{/vehicles}" class="sidebar-link" th:classappend="${#strings.startsWith(currentUri,'/vehicles') ? 'active' : ''}"><i class="fa-solid fa-car"></i><span>My Vehicles</span></a></li>
-            <li><a th:href="@{/appointments}" class="sidebar-link" th:classappend="${#strings.startsWith(currentUri,'/appointments') ? 'active' : ''}"><i class="fa-solid fa-calendar-plus"></i><span>Appointments</span></a></li>
-            <li><a th:href="@{/tracking}" class="sidebar-link" th:classappend="${#strings.startsWith(currentUri,'/tracking') ? 'active' : ''}"><i class="fa-solid fa-location-crosshairs"></i><span>Track Vehicle</span></a></li>
-            <li><a th:href="@{/history}" class="sidebar-link" th:classappend="${#strings.startsWith(currentUri,'/history') ? 'active' : ''}"><i class="fa-solid fa-clock-rotate-left"></i><span>Service History</span></a></li>
-            <li><a th:href="@{/invoices}" class="sidebar-link" th:classappend="${#strings.startsWith(currentUri,'/invoices') ? 'active' : ''}"><i class="fa-solid fa-file-invoice-dollar"></i><span>Invoices &amp; Payments</span></a></li>
-            <li><a th:href="@{/reviews}" class="sidebar-link" th:classappend="${#strings.startsWith(currentUri,'/reviews') ? 'active' : ''}"><i class="fa-solid fa-star"></i><span>Ratings &amp; Reviews</span></a></li>
-            <li><a th:href="@{/contractors}" class="sidebar-link" th:classappend="${#strings.startsWith(currentUri,'/contractors') ? 'active' : ''}"><i class="fa-solid fa-handshake"></i><span>Contractors</span></a></li>
+            <li><a th:href="@{/vehicles}" class="sidebar-link" th:classappend="${#strings.startsWith(currentUri ?: '','/vehicles') ? 'active' : ''}"><i class="fa-solid fa-car"></i><span>My Vehicles</span></a></li>
+            <li><a th:href="@{/appointments}" class="sidebar-link" th:classappend="${#strings.startsWith(currentUri ?: '','/appointments') ? 'active' : ''}"><i class="fa-solid fa-calendar-plus"></i><span>Appointments</span></a></li>
+            <li><a th:href="@{/tracking}" class="sidebar-link" th:classappend="${#strings.startsWith(currentUri ?: '','/tracking') ? 'active' : ''}"><i class="fa-solid fa-location-crosshairs"></i><span>Track Vehicle</span></a></li>
+            <li><a th:href="@{/history}" class="sidebar-link" th:classappend="${#strings.startsWith(currentUri ?: '','/history') ? 'active' : ''}"><i class="fa-solid fa-clock-rotate-left"></i><span>Service History</span></a></li>
+            <li><a th:href="@{/invoices}" class="sidebar-link" th:classappend="${#strings.startsWith(currentUri ?: '','/invoices') ? 'active' : ''}"><i class="fa-solid fa-file-invoice-dollar"></i><span>Invoices &amp; Payments</span></a></li>
+            <li><a th:href="@{/reviews}" class="sidebar-link" th:classappend="${#strings.startsWith(currentUri ?: '','/reviews') ? 'active' : ''}"><i class="fa-solid fa-star"></i><span>Ratings &amp; Reviews</span></a></li>
+            <li><a th:href="@{/contractors}" class="sidebar-link" th:classappend="${#strings.startsWith(currentUri ?: '','/contractors') ? 'active' : ''}"><i class="fa-solid fa-handshake"></i><span>Contractors</span></a></li>
         </ul>
         <div class="sidebar-section">Account</div>
         <ul class="sidebar-nav">
-            <li><a th:href="@{/notifications}" class="sidebar-link" th:classappend="${#strings.startsWith(currentUri,'/notifications') ? 'active' : ''}"><i class="fa-solid fa-bell"></i><span>Reminders &amp; Alerts</span>
-                <span th:if="${unreadNotifications > 0}" class="badge bg-danger ms-auto" th:text="${unreadNotifications}">0</span></a></li>
-            <li><a th:href="@{/profile}" class="sidebar-link" th:classappend="${#strings.startsWith(currentUri,'/profile') ? 'active' : ''}"><i class="fa-solid fa-user-circle"></i><span>My Profile</span></a></li>
+            <li><a th:href="@{/notifications}" class="sidebar-link" th:classappend="${#strings.startsWith(currentUri ?: '','/notifications') ? 'active' : ''}"><i class="fa-solid fa-bell"></i><span>Reminders &amp; Alerts</span>
+                <span th:if="${unreadNotifications != null and unreadNotifications > 0}" class="badge bg-danger ms-auto" th:text="${unreadNotifications}">0</span></a></li>
+            <li><a th:href="@{/profile}" class="sidebar-link" th:classappend="${#strings.startsWith(currentUri ?: '','/profile') ? 'active' : ''}"><i class="fa-solid fa-user-circle"></i><span>My Profile</span></a></li>
+        </ul>
+    </div>
+
+    <!-- ANONYMOUS FALLBACK NAV -->
+    <div sec:authorize="isAnonymous()">
+        <div class="sidebar-section">Explore</div>
+        <ul class="sidebar-nav">
+            <li><a th:href="@{/}" class="sidebar-link" th:classappend="${currentUri == '/' or currentUri == '/home' ? 'active' : ''}"><i class="fa-solid fa-house"></i><span>Home</span></a></li>
+            <li><a th:href="@{/reviews}" class="sidebar-link" th:classappend="${#strings.startsWith(currentUri ?: '','/reviews') ? 'active' : ''}"><i class="fa-solid fa-star"></i><span>Ratings &amp; Reviews</span></a></li>
+            <li><a th:href="@{/contractors}" class="sidebar-link" th:classappend="${#strings.startsWith(currentUri ?: '','/contractors') ? 'active' : ''}"><i class="fa-solid fa-handshake"></i><span>Contractors</span></a></li>
+            <li><a th:href="@{/login}" class="sidebar-link"><i class="fa-solid fa-right-to-bracket"></i><span>Sign In</span></a></li>
         </ul>
     </div>
 
@@ -210,24 +222,24 @@
 </aside>
 
 <!-- Topbar + Top Categorized Service Menu Fragment -->
-<div th:fragment="topbar">
+<div th:fragment="topbar" class="app-topbar-shell">
     <div class="enterprise-palette-bar no-print"></div>
     <header class="app-topbar">
-        <div class="d-flex align-items-center gap-3">
-            <button class="btn btn-light border d-lg-none" type="button" id="sidebarToggle">
+        <div class="d-flex align-items-center gap-2 gap-md-3 min-width-0">
+            <button class="btn btn-light border d-lg-none" type="button" id="sidebarToggle" aria-label="Toggle menu">
                 <i class="fa-solid fa-bars"></i>
             </button>
-            <a th:href="@{/}" class="d-none d-md-flex align-items-center gap-2 text-decoration-none text-nowrap flex-shrink-0">
+            <a th:href="@{/}" class="d-flex d-lg-none align-items-center gap-2 text-decoration-none text-nowrap flex-shrink-0">
                 <img th:src="@{/images/autocare-logo.jpg}" alt="Logo" class="brand-logo-sm">
-                <span class="fw-bold text-dark text-nowrap" th:text="${brandName} ?: 'AutoCare Pro'">AutoCare Pro</span>
+                <span class="fw-bold text-dark text-nowrap d-none d-sm-inline" th:text="${brandName} ?: 'AutoCare Pro'">AutoCare Pro</span>
             </a>
-            <div class="dropdown d-none d-xl-block">
-                <button class="btn btn-sm btn-light border dropdown-toggle fw-semibold" type="button" data-bs-toggle="dropdown">
+            <div class="dropdown d-none d-md-block" sec:authorize="!hasRole('MECHANIC')">
+                <button class="btn btn-sm btn-light border dropdown-toggle fw-semibold" type="button" data-bs-toggle="dropdown" aria-expanded="false">
                     <i class="fa-solid fa-layer-group text-warning me-1"></i> Service Categories
                 </button>
                 <div class="dropdown-menu mega-dropdown shadow-lg">
                     <h6 class="px-2 pb-2 mb-1 border-bottom">Quick Book By Category</h6>
-                    <a th:each="cat : ${navCategories}" class="dropdown-item d-flex justify-content-between align-items-center" th:href="@{/appointments/new}">
+                    <a th:each="cat : ${navCategories}" class="dropdown-item d-flex justify-content-between align-items-center" th:href="@{/appointments/new(categoryId=${cat.id})}">
                         <span th:text="${cat.name}">Service</span>
                         <span class="badge bg-light text-dark border">₹<span th:text="${#numbers.formatDecimal(cat.basePrice,1,'COMMA',0,'POINT')}">0</span></span>
                     </a>
@@ -235,21 +247,21 @@
             </div>
         </div>
 
-        <div class="d-flex align-items-center gap-2 gap-sm-3">
-            <a th:href="@{/reviews}" class="btn btn-sm btn-light border d-none d-md-inline-flex align-items-center gap-1"><i class="fa-solid fa-star text-warning"></i> Reviews</a>
-            <a th:href="@{/contractors}" class="btn btn-sm btn-light border d-none d-md-inline-flex align-items-center gap-1"><i class="fa-solid fa-handshake text-primary"></i> Contractors</a>
+        <div class="d-flex align-items-center gap-2 flex-shrink-0">
+            <a th:href="@{/reviews}" class="btn btn-sm btn-light border d-none d-md-inline-flex align-items-center gap-1" th:classappend="${#strings.startsWith(currentUri ?: '','/reviews')} ? 'btn-outline-teal'"><i class="fa-solid fa-star text-warning"></i> Reviews</a>
+            <a th:href="@{/contractors}" class="btn btn-sm btn-light border d-none d-md-inline-flex align-items-center gap-1" th:classappend="${#strings.startsWith(currentUri ?: '','/contractors')} ? 'btn-outline-teal'"><i class="fa-solid fa-handshake text-primary"></i> Contractors</a>
             <a th:href="@{/tracking}" class="btn btn-sm btn-navy d-none d-sm-inline-flex align-items-center gap-1"><i class="fa-solid fa-location-crosshairs"></i> Track</a>
-            <a th:href="@{/notifications}" class="btn btn-light position-relative border">
+            <a th:href="@{/notifications}" class="btn btn-sm btn-light position-relative border py-1 px-2" aria-label="Notifications">
                 <i class="fa-regular fa-bell"></i>
-                <span th:if="${unreadNotifications > 0}" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" th:text="${unreadNotifications}">0</span>
+                <span th:if="${unreadNotifications != null and unreadNotifications > 0}" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" th:text="${unreadNotifications}">0</span>
             </a>
             <div class="dropdown" th:if="${currentUser != null}">
-                <button class="btn btn-light border dropdown-toggle d-flex align-items-center gap-2" type="button" data-bs-toggle="dropdown">
-                    <span class="rounded-circle d-inline-flex align-items-center justify-content-center fw-bold text-white"
-                          style="width:28px;height:28px;background:var(--navy-900);font-size:.78rem;"
+                <button class="btn btn-sm btn-light border dropdown-toggle d-flex align-items-center gap-2" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                    <span class="rounded-circle d-inline-flex align-items-center justify-content-center fw-bold text-white flex-shrink-0"
+                          style="width:26px;height:26px;background:var(--primary);font-size:.75rem;"
                           th:text="${#strings.substring(currentUser.fullName,0,1)}">U</span>
-                    <span class="d-none d-md-inline fw-semibold" th:text="${currentUser.fullName}">User</span>
-                    <span class="badge bg-warning-subtle text-dark d-none d-sm-inline" th:text="${currentUser.role.name.displayName}">Role</span>
+                    <span class="d-none d-md-inline fw-semibold text-nowrap" th:text="${currentUser.fullName}">User</span>
+                    <span class="badge bg-warning-subtle text-dark d-none d-xl-inline" th:text="${currentUser.role.name.displayName}">Role</span>
                 </button>
                 <ul class="dropdown-menu dropdown-menu-end shadow-sm">
                     <li class="px-3 py-2 border-bottom">
@@ -273,9 +285,17 @@
     <div class="top-category-strip no-print">
         <h6 class="me-1 mb-0 text-nowrap" style="color:var(--text-muted);font-size:0.65rem;"><i class="fa-solid fa-grip text-warning me-1"></i>MENU:</h6>
         <a th:href="@{/}" class="category-chip"><i class="fa-solid fa-house"></i> Showcase</a>
-        <a th:each="cat : ${navCategories}" th:href="@{/appointments/new}" class="category-chip" th:text="${cat.name}">Category</a>
-        <a th:href="@{/contractors}" class="category-chip" th:classappend="${#strings.startsWith(currentUri,'/contractors')} ? 'active'"><i class="fa-solid fa-handshake"></i> Contractors</a>
-        <a th:href="@{/reviews}" class="category-chip" th:classappend="${#strings.startsWith(currentUri,'/reviews')} ? 'active'"><i class="fa-solid fa-star"></i> Reviews</a>
+        <th:block sec:authorize="!hasRole('MECHANIC')">
+            <a th:each="cat : ${navCategories}" th:href="@{/appointments/new(categoryId=${cat.id})}" class="category-chip" th:text="${cat.name}">Category</a>
+        </th:block>
+        <th:block sec:authorize="hasRole('MECHANIC')">
+            <a th:href="@{/services}" class="category-chip" th:classappend="${#strings.startsWith(currentUri ?: '','/services')} ? 'active'"><i class="fa-solid fa-screwdriver-wrench"></i> Assigned Jobs</a>
+            <a th:href="@{/tracking}" class="category-chip" th:classappend="${#strings.startsWith(currentUri ?: '','/tracking')} ? 'active'"><i class="fa-solid fa-route"></i> Job Tracker</a>
+            <a th:href="@{/inventory}" class="category-chip" th:classappend="${#strings.startsWith(currentUri ?: '','/inventory')} ? 'active'"><i class="fa-solid fa-boxes-stacked"></i> Parts Stock</a>
+            <a th:href="@{/history}" class="category-chip" th:classappend="${#strings.startsWith(currentUri ?: '','/history')} ? 'active'"><i class="fa-solid fa-clock-rotate-left"></i> Completed Jobs</a>
+        </th:block>
+        <a th:href="@{/contractors}" class="category-chip" th:classappend="${#strings.startsWith(currentUri ?: '','/contractors')} ? 'active'"><i class="fa-solid fa-handshake"></i> Contractors</a>
+        <a th:href="@{/reviews}" class="category-chip" th:classappend="${#strings.startsWith(currentUri ?: '','/reviews')} ? 'active'"><i class="fa-solid fa-star"></i> Reviews</a>
     </div>
 </div>
 

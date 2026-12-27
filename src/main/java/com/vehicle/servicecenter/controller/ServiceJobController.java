@@ -151,7 +151,14 @@ public class ServiceJobController {
     }
 
     @PostMapping("/{id}/stage")
-    public String updateStage(@PathVariable Long id, @Valid @ModelAttribute("stageForm") ServiceStageUpdateDto stageForm, RedirectAttributes ra) {
+    public String updateStage(@PathVariable Long id,
+                              @Valid @ModelAttribute("stageForm") ServiceStageUpdateDto stageForm,
+                              BindingResult result,
+                              RedirectAttributes ra) {
+        if (result.hasErrors()) {
+            ra.addFlashAttribute("errorMessage", "Please select a valid service stage and non-negative labor cost.");
+            return "redirect:/services/" + id;
+        }
         try {
             serviceJobService.updateStage(id, stageForm);
             ra.addFlashAttribute("successMessage", "Service progress updated to " + stageForm.getStage().getDisplayName() + ".");

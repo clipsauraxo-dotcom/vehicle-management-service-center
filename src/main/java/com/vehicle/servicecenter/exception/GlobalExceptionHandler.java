@@ -1,5 +1,6 @@
 package com.vehicle.servicecenter.exception;
 
+import com.vehicle.servicecenter.config.GlobalModelAdvice;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -14,6 +15,7 @@ import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.time.LocalDateTime;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -21,6 +23,12 @@ import java.util.Map;
 public class GlobalExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+
+    private final GlobalModelAdvice globalModelAdvice;
+
+    public GlobalExceptionHandler(GlobalModelAdvice globalModelAdvice) {
+        this.globalModelAdvice = globalModelAdvice;
+    }
 
     private boolean isApiRequest(HttpServletRequest request) {
         String uri = request.getRequestURI();
@@ -41,12 +49,23 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(status).body(body);
     }
 
-    private ModelAndView htmlError(String viewName, HttpStatus status, String title, String message) {
+    private ModelAndView htmlError(String viewName, HttpStatus status, String title, String message, HttpServletRequest req) {
         ModelAndView mav = new ModelAndView(viewName);
         mav.setStatus(status);
         mav.addObject("statusCode", status.value());
         mav.addObject("errorTitle", title);
         mav.addObject("errorMessage", message);
+        mav.addObject("currentUri", req != null && req.getRequestURI() != null ? req.getRequestURI() : "");
+        try {
+            mav.addObject("navCategories", globalModelAdvice.navCategories());
+            mav.addObject("currentUser", globalModelAdvice.currentUser());
+            mav.addObject("unreadNotifications", globalModelAdvice.unreadNotifications());
+            mav.addObject("brandName", globalModelAdvice.brandName());
+        } catch (Exception ignored) {
+            mav.addObject("navCategories", Collections.emptyList());
+            mav.addObject("unreadNotifications", 0L);
+            mav.addObject("brandName", "AutoCare Pro");
+        }
         return mav;
     }
 
@@ -55,7 +74,7 @@ public class GlobalExceptionHandler {
         if (isApiRequest(req)) {
             return jsonError(HttpStatus.NOT_FOUND, ex.getMessage(), req, null);
         }
-        return htmlError("error/404", HttpStatus.NOT_FOUND, "Page Not Found", ex.getMessage());
+        return htmlError("error/404", HttpStatus.NOT_FOUND, "Page Not Found", ex.getMessage(), req);
     }
 
     @ExceptionHandler(AccessDeniedException.class)
@@ -63,7 +82,7 @@ public class GlobalExceptionHandler {
         if (isApiRequest(req)) {
             return jsonError(HttpStatus.FORBIDDEN, "You do not have permission to access this resource.", req, null);
         }
-        return htmlError("error/403", HttpStatus.FORBIDDEN, "Access Denied", "You do not have permission to access this resource.");
+        return htmlError("error/403", HttpStatus.FORBIDDEN, "Access Denied", "You do not have permission to access this resource.", req);
     }
 
     @ExceptionHandler(DuplicateResourceException.class)
@@ -71,7 +90,7 @@ public class GlobalExceptionHandler {
         if (isApiRequest(req)) {
             return jsonError(HttpStatus.CONFLICT, ex.getMessage(), req, null);
         }
-        return htmlError("error/error", HttpStatus.CONFLICT, "Duplicate Record", ex.getMessage());
+        return htmlError("error/error", HttpStatus.CONFLICT, "Duplicate Record", ex.getMessage(), req);
     }
 
     @ExceptionHandler(BusinessException.class)
@@ -79,7 +98,7 @@ public class GlobalExceptionHandler {
         if (isApiRequest(req)) {
             return jsonError(HttpStatus.BAD_REQUEST, ex.getMessage(), req, null);
         }
-        return htmlError("error/error", HttpStatus.BAD_REQUEST, "Operation Not Allowed", ex.getMessage());
+        return htmlError("error/error", HttpStatus.BAD_REQUEST, "Operation Not Allowed", ex.getMessage(), req);
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -91,7 +110,7 @@ public class GlobalExceptionHandler {
         if (isApiRequest(req)) {
             return jsonError(HttpStatus.BAD_REQUEST, "Validation failed. Please check the submitted fields.", req, errors);
         }
-        return htmlError("error/error", HttpStatus.BAD_REQUEST, "Validation Error", "Please check the submitted fields and try again.");
+        return htmlError("error/error", HttpStatus.BAD_REQUEST, "Validation Error", "Please check the submitted fields and try again.", req);
     }
 
     @ExceptionHandler(Exception.class)
@@ -100,6 +119,6 @@ public class GlobalExceptionHandler {
         if (isApiRequest(req)) {
             return jsonError(HttpStatus.INTERNAL_SERVER_ERROR, "An unexpected server error occurred.", req, null);
         }
-        return htmlError("error/error", HttpStatus.INTERNAL_SERVER_ERROR, "Unexpected Error", "Something went wrong. Please try again or contact the administrator.");
+        return htmlError("error/error", HttpStatus.INTERNAL_SERVER_ERROR, "Unexpected Error", "Something went wrong. Please try again or contact the administrator.", req);
     }
 }

@@ -22,6 +22,7 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
     long countByVehicle_Id(Long vehicleId);
     long countByAssignedMechanic_Id(Long mechanicId);
     long countByAppointmentDateAndTimeSlotAndStatusNotIn(LocalDate date, String timeSlot, Collection<AppointmentStatus> excluded);
+    long countByAppointmentDateAndTimeSlotAndStatusNotInAndIdNot(LocalDate date, String timeSlot, Collection<AppointmentStatus> excluded, Long id);
     boolean existsByVehicle_IdAndAppointmentDateAndTimeSlotAndStatusNotIn(Long vehicleId, LocalDate date, String timeSlot, Collection<AppointmentStatus> excluded);
     boolean existsByVehicle_IdAndAppointmentDateAndTimeSlotAndStatusNotInAndIdNot(Long vehicleId, LocalDate date, String timeSlot, Collection<AppointmentStatus> excluded, Long id);
     List<Appointment> findTop5ByOrderByCreatedAtDesc();

@@ -59,13 +59,12 @@ public class ServiceHistoryController {
         model.addAttribute("vehicles", vehicles);
         model.addAttribute("selectedVehicleId", vehicleId);
         model.addAttribute("jobs", jobs);
-        model.addAttribute("invoiceMap", jobs.stream().collect(
-                java.util.stream.Collectors.toMap(
-                        ServiceJob::getId,
-                        j -> invoiceRepository.findByServiceJob_Id(j.getId()).orElse(null),
-                        (a, b) -> a
-                )
-        ));
+        java.util.Map<Long, com.vehicle.servicecenter.entity.Invoice> invoiceMap = new java.util.HashMap<>();
+        for (ServiceJob j : jobs) {
+            invoiceRepository.findByServiceJob_Id(j.getId())
+                    .ifPresent(inv -> invoiceMap.put(j.getId(), inv));
+        }
+        model.addAttribute("invoiceMap", invoiceMap);
         return "history/index";
     }
 }

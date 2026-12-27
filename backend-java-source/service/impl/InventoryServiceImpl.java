@@ -131,6 +131,7 @@ public class InventoryServiceImpl implements InventoryService {
         if (servicePartRepository.countBySparePart_Id(id) > 0) {
             throw new BusinessException("Cannot delete spare part that has been used in service jobs.");
         }
+        transactionRepository.deleteBySparePart_Id(id);
         sparePartRepository.delete(part);
     }
 

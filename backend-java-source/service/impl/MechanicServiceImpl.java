@@ -132,13 +132,16 @@ public class MechanicServiceImpl implements MechanicService {
             user.setStatus(dto.getStatus());
         }
         if (dto.getPassword() != null && !dto.getPassword().isBlank()) {
+            if (dto.getPassword().length() < 6) {
+                throw new BusinessException("Password must be at least 6 characters.");
+            }
             user.setPassword(passwordEncoder.encode(dto.getPassword()));
         }
         userRepository.save(user);
 
         m.setAddress(dto.getAddress());
         m.setSpecialization(dto.getSpecialization().trim());
-        m.setExperienceYears(dto.getExperienceYears());
+        m.setExperienceYears(dto.getExperienceYears() != null ? dto.getExperienceYears() : 0);
         m.setAvailabilityStatus(dto.getAvailabilityStatus() != null ? dto.getAvailabilityStatus() : AvailabilityStatus.AVAILABLE);
         m.setSalary(dto.getSalary() != null ? dto.getSalary() : BigDecimal.ZERO);
         if (dto.getJoiningDate() != null) {

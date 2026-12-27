@@ -62,6 +62,9 @@ public class AppointmentController {
                        @RequestParam(defaultValue = "0") int page,
                        @RequestParam(defaultValue = "10") int size,
                        Model model) {
+        if (securityService.isMechanic()) {
+            throw new AccessDeniedException("Mechanics do not have access to customer appointments.");
+        }
         Long customerId = securityService.isCustomer() ? securityService.getCurrentCustomer().getId() : null;
         Page<Appointment> appointments = appointmentService.searchAppointments(search, status, date, customerId,
                 PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "appointmentDate", "createdAt")));
@@ -76,12 +79,15 @@ public class AppointmentController {
     }
 
     @GetMapping("/new")
-    public String bookForm(Model model) {
+    public String bookForm(@RequestParam(required = false) Long categoryId, Model model) {
         if (securityService.isMechanic()) {
             throw new AccessDeniedException("Mechanics cannot book customer appointments.");
         }
         AppointmentFormDto form = new AppointmentFormDto();
         form.setAppointmentDate(LocalDate.now().plusDays(1));
+        if (categoryId != null) {
+            form.setServiceCategoryId(categoryId);
+        }
         populateFormOptions(model);
         model.addAttribute("form", form);
         return "appointments/form";
@@ -116,6 +122,11 @@ public class AppointmentController {
         Appointment a = appointmentService.findById(id);
         if (securityService.isCustomer()) {
             securityService.assertCustomerOwnerOrAdmin(a.getCustomer().getId());
+        } else if (securityService.isMechanic()) {
+            var mech = securityService.getCurrentMechanic();
+            if (a.getAssignedMechanic() == null || !a.getAssignedMechanic().getId().equals(mech.getId())) {
+                throw new AccessDeniedException("You can only view appointments assigned to you.");
+            }
         }
         model.addAttribute("appointment", a);
         model.addAttribute("existingJob", serviceJobRepository.findByAppointment_Id(id).orElse(null));
@@ -163,6 +174,9 @@ public class AppointmentController {
 
     @PostMapping("/{id}/cancel")
     public String cancel(@PathVariable Long id, RedirectAttributes ra) {
+        if (securityService.isMechanic()) {
+            throw new AccessDeniedException("Mechanics cannot cancel customer appointments.");
+        }
         try {
             Long enforcedCustomerId = securityService.isCustomer() ? securityService.getCurrentCustomer().getId() : null;
             appointmentService.cancelAppointment(id, enforcedCustomerId);

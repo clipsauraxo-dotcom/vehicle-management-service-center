@@ -41,6 +41,14 @@
                         </tbody>
                     </table>
                 </div>
+                <div class="card-footer bg-white d-flex flex-wrap justify-content-between align-items-center gap-2" th:if="${jobs.totalPages > 1}">
+                    <span class="small text-muted">Showing page <strong th:text="${jobs.number + 1}">1</strong> of <strong th:text="${jobs.totalPages}">1</strong> (<span th:text="${jobs.totalElements}">0</span> total)</span>
+                    <ul class="pagination pagination-sm mb-0">
+                        <li class="page-item" th:classappend="${jobs.first} ? 'disabled'"><a class="page-link" th:href="@{/services(page=${jobs.number - 1},search=${search},stage=${selectedStage})}">Prev</a></li>
+                        <li class="page-item" th:each="i : ${#numbers.sequence(0, jobs.totalPages - 1)}" th:classappend="${i == jobs.number} ? 'active'"><a class="page-link" th:href="@{/services(page=${i},search=${search},stage=${selectedStage})}" th:text="${i + 1}">1</a></li>
+                        <li class="page-item" th:classappend="${jobs.last} ? 'disabled'"><a class="page-link" th:href="@{/services(page=${jobs.number + 1},search=${search},stage=${selectedStage})}">Next</a></li>
+                    </ul>
+                </div>
             </div>
         </main>
     </div>

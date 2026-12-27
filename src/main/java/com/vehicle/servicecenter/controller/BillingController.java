@@ -135,7 +135,12 @@ public class BillingController {
     @PostMapping("/{id}/payments")
     public String recordPayment(@PathVariable Long id,
                                 @Valid @ModelAttribute("paymentForm") PaymentFormDto paymentForm,
+                                BindingResult result,
                                 RedirectAttributes ra) {
+        if (result.hasErrors()) {
+            ra.addFlashAttribute("errorMessage", "Please enter a valid payment amount and method.");
+            return "redirect:/invoices/" + id;
+        }
         try {
             billingService.recordPayment(id, paymentForm);
             ra.addFlashAttribute("successMessage", paymentForm.isRefund() ? "Refund recorded successfully." : "Payment recorded successfully.");
@@ -147,6 +152,7 @@ public class BillingController {
 
     @GetMapping("/{id}/pdf")
     public ResponseEntity<byte[]> downloadPdf(@PathVariable Long id) {
+        if (securityService.isMechanic()) throw new AccessDeniedException("Mechanics do not have access to billing.");
         Invoice inv = billingService.findById(id);
         byte[] pdf = billingService.generateInvoicePdf(id);
         return ResponseEntity.ok()

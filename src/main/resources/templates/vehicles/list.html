@@ -43,6 +43,14 @@
                         </tbody>
                     </table>
                 </div>
+                <div class="card-footer bg-white d-flex flex-wrap justify-content-between align-items-center gap-2" th:if="${vehicles.totalPages > 1}">
+                    <span class="small text-muted">Showing page <strong th:text="${vehicles.number + 1}">1</strong> of <strong th:text="${vehicles.totalPages}">1</strong> (<span th:text="${vehicles.totalElements}">0</span> total)</span>
+                    <ul class="pagination pagination-sm mb-0">
+                        <li class="page-item" th:classappend="${vehicles.first} ? 'disabled'"><a class="page-link" th:href="@{/vehicles(page=${vehicles.number - 1},search=${search})}">Prev</a></li>
+                        <li class="page-item" th:each="i : ${#numbers.sequence(0, vehicles.totalPages - 1)}" th:classappend="${i == vehicles.number} ? 'active'"><a class="page-link" th:href="@{/vehicles(page=${i},search=${search})}" th:text="${i + 1}">1</a></li>
+                        <li class="page-item" th:classappend="${vehicles.last} ? 'disabled'"><a class="page-link" th:href="@{/vehicles(page=${vehicles.number + 1},search=${search})}">Next</a></li>
+                    </ul>
+                </div>
             </div>
         </main>
     </div>

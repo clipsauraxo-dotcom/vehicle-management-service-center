@@ -55,6 +55,9 @@ public class NotificationController {
 
     @PostMapping("/reminders/{id}/dismiss")
     public String dismissReminder(@PathVariable Long id, RedirectAttributes ra) {
+        if (securityService.isMechanic()) {
+            throw new org.springframework.security.access.AccessDeniedException("Mechanics cannot dismiss customer reminders.");
+        }
         Long customerId = securityService.isCustomer() ? securityService.getCurrentCustomer().getId() : null;
         reminderService.dismissReminder(id, customerId);
         ra.addFlashAttribute("successMessage", "Reminder dismissed.");

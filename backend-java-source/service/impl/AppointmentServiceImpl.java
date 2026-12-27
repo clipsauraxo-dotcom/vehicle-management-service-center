@@ -93,9 +93,11 @@ public class AppointmentServiceImpl implements AppointmentService {
         if (duplicate) {
             throw new BusinessException("This vehicle already has an appointment booked on " + date + " for " + timeSlot + ".");
         }
-        long slotCount = appointmentRepository.countByAppointmentDateAndTimeSlotAndStatusNotIn(date, timeSlot, INACTIVE_STATUSES);
+        long slotCount = excludeId == null
+                ? appointmentRepository.countByAppointmentDateAndTimeSlotAndStatusNotIn(date, timeSlot, INACTIVE_STATUSES)
+                : appointmentRepository.countByAppointmentDateAndTimeSlotAndStatusNotInAndIdNot(date, timeSlot, INACTIVE_STATUSES, excludeId);
         int maxPerSlot = settingService.getMaxAppointmentsPerSlot();
-        if (excludeId == null && slotCount >= maxPerSlot) {
+        if (slotCount >= maxPerSlot) {
             throw new BusinessException("Time slot " + timeSlot + " on " + date + " is fully booked (" + maxPerSlot + "/" + maxPerSlot + "). Please pick another slot.");
         }
     }

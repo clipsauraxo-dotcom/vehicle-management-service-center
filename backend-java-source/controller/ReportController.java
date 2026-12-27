@@ -40,7 +40,8 @@ public class ReportController {
         model.addAttribute("categoryId", categoryId);
         model.addAttribute("categories", categoryRepository.findAll());
 
-        switch (type.toLowerCase()) {
+        String normalizedType = type != null ? type.toLowerCase() : "revenue";
+        switch (normalizedType) {
             case "customers" -> model.addAttribute("customers", reportService.getCustomerReport());
             case "vehicles" -> model.addAttribute("vehicles", reportService.getVehicleReport());
             case "appointments" -> model.addAttribute("appointments", reportService.getAppointmentReport(start, end));
@@ -48,8 +49,12 @@ public class ReportController {
             case "mechanics" -> model.addAttribute("mechanics", reportService.getMechanicPerformanceReport());
             case "inventory" -> model.addAttribute("parts", reportService.getInventoryReport());
             case "pending-payments" -> model.addAttribute("pendingInvoices", reportService.getPendingPaymentReport());
-            default -> model.addAttribute("revenue", reportService.getRevenueReport(period, start, end));
+            default -> {
+                normalizedType = "revenue";
+                model.addAttribute("revenue", reportService.getRevenueReport(period, start, end));
+            }
         }
+        model.addAttribute("reportType", normalizedType);
         return "reports/index";
     }
 
@@ -59,9 +64,11 @@ public class ReportController {
                                             @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate start,
                                             @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate end,
                                             @RequestParam(required = false) Long categoryId) {
-        byte[] csv = reportService.exportReportCsv(type, period, start, end, categoryId);
+        String safeType = (type != null ? type.toLowerCase().replaceAll("[^a-z0-9-]", "") : "revenue");
+        if (safeType.isEmpty()) safeType = "revenue";
+        byte[] csv = reportService.exportReportCsv(safeType, period, start, end, categoryId);
         return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + type + "-report-" + LocalDate.now() + ".csv")
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + safeType + "-report-" + LocalDate.now() + ".csv")
                 .contentType(MediaType.parseMediaType("text/csv"))
                 .body(csv);
     }
