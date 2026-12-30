@@ -29,6 +29,7 @@ public interface ServiceJobRepository extends JpaRepository<ServiceJob, Long> {
     List<ServiceJob> findByCustomer_IdOrderByCreatedAtDesc(Long customerId);
     List<ServiceJob> findByVehicle_IdOrderByServiceStartDateDescCreatedAtDesc(Long vehicleId);
     List<ServiceJob> findByAssignedMechanic_IdOrderByCreatedAtDesc(Long mechanicId);
+    List<ServiceJob> findByCurrentStageOrderByUpdatedAtDesc(ServiceStage stage);
     List<ServiceJob> findTop5ByCurrentStageInOrderByUpdatedAtDesc(Collection<ServiceStage> stages);
     List<ServiceJob> findByServiceStartDateBetweenOrderByServiceStartDateDesc(LocalDate start, LocalDate end);
     List<ServiceJob> findByServiceStartDateBetweenAndServiceCategory_IdOrderByServiceStartDateDesc(LocalDate start, LocalDate end, Long categoryId);

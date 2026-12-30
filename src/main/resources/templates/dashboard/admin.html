@@ -59,6 +59,59 @@
                 </div>
             </section>
 
+            <!-- SECTION 3.5: READY FOR DELIVERY — ADMIN APPROVAL & PAYMENT STATUS -->
+            <section class="section-block">
+                <div class="section-header">
+                    <div>
+                        <h6>Admin Approval Queue</h6>
+                        <h2>Ready for Delivery &amp; Payment Status</h2>
+                    </div>
+                    <a th:href="@{/services(stage='READY_FOR_DELIVERY')}" class="btn btn-sm btn-outline-dark">View All Ready <i class="fa-solid fa-arrow-right ms-1"></i></a>
+                </div>
+                <div class="card border-warning">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0 align-middle">
+                            <thead>
+                            <tr>
+                                <th>Job #</th>
+                                <th>Vehicle</th>
+                                <th>Customer</th>
+                                <th>Mechanic</th>
+                                <th>Stage</th>
+                                <th>Payment Status</th>
+                                <th class="text-end">Admin Action</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="j : ${readyForDeliveryJobs}" th:with="inv=${jobInvoiceMap[j.id]}">
+                                <td><a th:href="@{/services/{id}(id=${j.id})}" class="fw-bold text-decoration-none" th:text="${j.serviceCode}">SRV</a></td>
+                                <td><div class="fw-semibold" th:text="${j.vehicle.displayName}">Car</div></td>
+                                <td th:text="${j.customer.user.fullName}">Customer</td>
+                                <td th:text="${j.assignedMechanic != null ? j.assignedMechanic.user.fullName : 'Unassigned'}">Mechanic</td>
+                                <td><span class="badge bg-warning text-dark">Ready For Delivery</span></td>
+                                <td>
+                                    <span th:if="${inv != null}" class="badge" th:classappend="'bg-' + ${inv.paymentStatus.badgeClass}" th:text="${inv.paymentStatus.displayName}">Unpaid</span>
+                                    <span th:if="${inv == null}" class="badge bg-danger">Unpaid</span>
+                                </td>
+                                <td class="text-end text-nowrap">
+                                    <a th:if="${inv == null}" th:href="@{/invoices/new(jobId=${j.id})}" class="btn btn-sm btn-orange">
+                                        <i class="fa-solid fa-file-invoice-dollar me-1"></i>Generate Invoice
+                                    </a>
+                                    <a th:if="${inv != null and inv.paymentStatus.name() != 'PAID'}" th:href="@{/invoices/{id}(id=${inv.id})}" class="btn btn-sm btn-success">
+                                        <i class="fa-solid fa-indian-rupee-sign me-1"></i>Record Payment
+                                    </a>
+                                    <a th:href="@{/services/{id}(id=${j.id})}" class="btn btn-sm btn-navy">Review</a>
+                                </td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(readyForDeliveryJobs)}">
+                                <td colspan="7" class="text-center text-muted py-4">No vehicles pending delivery approval right now.</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
             <!-- SECTION 4: ANALYTICS CHARTS -->
             <section class="section-block">
                 <div class="section-header">

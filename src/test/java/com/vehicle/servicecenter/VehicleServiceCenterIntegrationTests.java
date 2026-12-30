@@ -315,15 +315,110 @@ class VehicleServiceCenterIntegrationTests {
     @Test
     @WithUserDetails("vikram@autocare.com")
     void mechanicMenuLayoutAndStrictRbac() throws Exception {
+        // Mechanic attempting to set DELIVERED directly must be rejected
+        ServiceJob mechJob = serviceJobRepository.findByServiceCodeIgnoreCase("SRV-2601-103").orElseThrow();
+        ServiceStageUpdateDto deliverAttempt = new ServiceStageUpdateDto();
+        deliverAttempt.setStage(ServiceStage.DELIVERED);
+        assertThatThrownBy(() -> serviceJobService.updateStage(mechJob.getId(), deliverAttempt))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("Ready For Delivery");
+
+        // Mechanic CAN update stage to READY_FOR_DELIVERY (reflects to Admin approval queue)
+        ServiceStageUpdateDto readyDto = new ServiceStageUpdateDto();
+        readyDto.setStage(ServiceStage.READY_FOR_DELIVERY);
+        readyDto.setNotes("Repairs done, ready for admin approval & billing.");
+        ServiceJob updated = serviceJobService.updateStage(mechJob.getId(), readyDto);
+        assertThat(updated.getCurrentStage()).isEqualTo(ServiceStage.READY_FOR_DELIVERY);
+
         mockMvc.perform(get("/reviews")).andExpect(status().isOk())
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("app-sidebar")));
         mockMvc.perform(get("/contractors")).andExpect(status().isOk())
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("app-sidebar")));
         mockMvc.perform(get("/history")).andExpect(status().isOk());
 
+        // Mechanic service detail page must NOT offer the DELIVERED option
+        mockMvc.perform(get("/services/" + mechJob.getId()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("value=\"DELIVERED\""))));
+
         // Mechanics must be blocked from appointments list and invoice PDFs
         mockMvc.perform(get("/appointments")).andExpect(status().isForbidden());
         Long invId = invoiceRepository.findAll().get(0).getId();
         mockMvc.perform(get("/invoices/" + invId + "/pdf")).andExpect(status().isForbidden());
+    }
+
+    @Test
+    @WithUserDetails("admin@autocare.com")
+    void deliveryBlockedUntilFullPaymentAndAutoDeliveredWhenPaid() throws Exception {
+        ServiceJob job = serviceJobRepository.findByServiceCodeIgnoreCase("SRV-2601-103").orElseThrow();
+
+        // Mark Ready For Delivery first
+        ServiceStageUpdateDto readyDto = new ServiceStageUpdateDto();
+        readyDto.setStage(ServiceStage.READY_FOR_DELIVERY);
+        serviceJobService.updateStage(job.getId(), readyDto);
+
+        // Even Admin CANNOT mark DELIVERED while no invoice / unpaid
+        ServiceStageUpdateDto deliverDto = new ServiceStageUpdateDto();
+        deliverDto.setStage(ServiceStage.DELIVERED);
+        assertThatThrownBy(() -> serviceJobService.updateStage(job.getId(), deliverDto))
+                .isInstanceOf(BusinessException.class)
+                .hasMessageContaining("full payment");
+
+        // Generate Invoice -> starts UNPAID, job stays READY_FOR_DELIVERY
+        InvoiceFormDto invDto = new InvoiceFormDto();
+        invDto.setServiceJobId(job.getId());
+        invDto.setLaborCharges(new BigDecimal("2000.00"));
+        invDto.setGstRate(new BigDecimal("18.00"));
+        Invoice inv = billingService.createInvoice(invDto);
+        assertThat(inv.getPaymentStatus()).isEqualTo(PaymentStatus.UNPAID);
+        assertThat(serviceJobRepository.findById(job.getId()).orElseThrow().getCurrentStage())
+                .isEqualTo(ServiceStage.READY_FOR_DELIVERY);
+
+        // Partial payment -> PARTIALLY_PAID, still CANNOT deliver
+        PaymentFormDto partial = new PaymentFormDto();
+        partial.setAmount(new BigDecimal("1000.00"));
+        partial.setPaymentMethod(PaymentMethod.UPI);
+        billingService.recordPayment(inv.getId(), partial);
+        assertThat(billingService.findById(inv.getId()).getPaymentStatus()).isEqualTo(PaymentStatus.PARTIALLY_PAID);
+        assertThat(serviceJobRepository.findById(job.getId()).orElseThrow().getCurrentStage())
+                .isEqualTo(ServiceStage.READY_FOR_DELIVERY);
+        assertThatThrownBy(() -> serviceJobService.updateStage(job.getId(), deliverDto))
+                .isInstanceOf(BusinessException.class);
+
+        // Remaining full payment -> automatically becomes PAID & DELIVERED
+        PaymentFormDto finalPay = new PaymentFormDto();
+        finalPay.setAmount(billingService.findById(inv.getId()).getBalanceDue());
+        finalPay.setPaymentMethod(PaymentMethod.CARD);
+        billingService.recordPayment(inv.getId(), finalPay);
+
+        assertThat(billingService.findById(inv.getId()).getPaymentStatus()).isEqualTo(PaymentStatus.PAID);
+        assertThat(serviceJobRepository.findById(job.getId()).orElseThrow().getCurrentStage())
+                .isEqualTo(ServiceStage.DELIVERED);
+
+        // Admin dashboard renders Ready for Delivery queue (with seeded SRV-2601-102) cleanly
+        mockMvc.perform(get("/admin/dashboard"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Ready for Delivery")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("SRV-2601-102")));
+    }
+
+    @Test
+    @WithUserDetails("priya@example.com")
+    void customerCanPayOwnInvoiceAndTriggerPaidAndDelivered() {
+        // Priya owns SRV-2601-102 / INV-2601-102 (seeded as READY_FOR_DELIVERY with balance due)
+        ServiceJob job = serviceJobRepository.findByServiceCodeIgnoreCase("SRV-2601-102").orElseThrow();
+        Invoice inv = invoiceRepository.findByServiceJob_Id(job.getId()).orElseThrow();
+        assertThat(job.getCurrentStage()).isEqualTo(ServiceStage.READY_FOR_DELIVERY);
+        assertThat(inv.getBalanceDue()).isGreaterThan(BigDecimal.ZERO);
+
+        PaymentFormDto payDto = new PaymentFormDto();
+        payDto.setAmount(inv.getBalanceDue());
+        payDto.setPaymentMethod(PaymentMethod.UPI);
+        payDto.setTransactionId("UPI-PRIYA-999");
+        billingService.recordCustomerPayment(inv.getId(), payDto);
+
+        assertThat(billingService.findById(inv.getId()).getPaymentStatus()).isEqualTo(PaymentStatus.PAID);
+        assertThat(serviceJobRepository.findById(job.getId()).orElseThrow().getCurrentStage())
+                .isEqualTo(ServiceStage.DELIVERED);
     }
 }

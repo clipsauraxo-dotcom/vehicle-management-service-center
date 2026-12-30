@@ -54,10 +54,21 @@ public class DashboardController {
 
     @GetMapping("/admin/dashboard")
     public String adminDashboard(Model model) {
+        List<ServiceJob> readyForDeliveryJobs = serviceJobRepository.findByCurrentStageOrderByUpdatedAtDesc(ServiceStage.READY_FOR_DELIVERY);
+        List<ServiceJob> completedServices = dashboardService.getLatestCompletedServices();
+        java.util.Map<Long, com.vehicle.servicecenter.entity.Invoice> jobInvoiceMap = new java.util.HashMap<>();
+        for (ServiceJob j : readyForDeliveryJobs) {
+            invoiceRepository.findByServiceJob_Id(j.getId()).ifPresent(inv -> jobInvoiceMap.put(j.getId(), inv));
+        }
+        for (ServiceJob j : completedServices) {
+            invoiceRepository.findByServiceJob_Id(j.getId()).ifPresent(inv -> jobInvoiceMap.put(j.getId(), inv));
+        }
         model.addAttribute("stats", dashboardService.getAdminStats());
+        model.addAttribute("readyForDeliveryJobs", readyForDeliveryJobs);
+        model.addAttribute("jobInvoiceMap", jobInvoiceMap);
         model.addAttribute("recentCustomers", dashboardService.getRecentCustomers());
         model.addAttribute("recentAppointments", dashboardService.getRecentAppointments());
-        model.addAttribute("completedServices", dashboardService.getLatestCompletedServices());
+        model.addAttribute("completedServices", completedServices);
         model.addAttribute("recentInvoices", dashboardService.getRecentInvoices());
         model.addAttribute("lowStockList", inventoryService.findLowStockParts());
         return "dashboard/admin";
@@ -72,13 +83,19 @@ public class DashboardController {
         long inProgress = jobs.stream().filter(j -> !COMPLETED.contains(j.getCurrentStage()) && j.getCurrentStage() != ServiceStage.VEHICLE_RECEIVED && j.getCurrentStage() != ServiceStage.INITIAL_INSPECTION).count();
         long completed = jobs.stream().filter(j -> COMPLETED.contains(j.getCurrentStage())).count();
 
+        java.util.Map<Long, com.vehicle.servicecenter.entity.Invoice> jobInvoiceMap = new java.util.HashMap<>();
+        for (ServiceJob j : jobs) {
+            invoiceRepository.findByServiceJob_Id(j.getId()).ifPresent(inv -> jobInvoiceMap.put(j.getId(), inv));
+        }
+
         model.addAttribute("mechanic", mechanic);
         model.addAttribute("totalAssigned", totalAssigned);
         model.addAttribute("pendingJobs", pendingJobs);
         model.addAttribute("inProgressJobs", inProgress);
         model.addAttribute("completedJobs", completed);
         model.addAttribute("jobs", jobs);
-        model.addAttribute("stages", ServiceStage.values());
+        model.addAttribute("jobInvoiceMap", jobInvoiceMap);
+        model.addAttribute("stages", java.util.Arrays.stream(ServiceStage.values()).filter(s -> s != ServiceStage.DELIVERED).toList());
         return "dashboard/mechanic";
     }
 

@@ -189,7 +189,7 @@ public class DataInitializer implements CommandLineRunner {
                 "Squeaking sound while braking at highway speeds.",
                 "Front brake pads worn down to 2mm; rotors within spec.",
                 "Replaced ceramic front brake pads, bled brake line, test drove.",
-                new BigDecimal("4400"), new BigDecimal("2200"), ServiceStage.DELIVERED, 15800, today.minusDays(6), today.minusDays(5), today.minusDays(5), mechUser1);
+                new BigDecimal("4400"), new BigDecimal("2200"), ServiceStage.READY_FOR_DELIVERY, 15800, today.minusDays(6), today.minusDays(5), today.minusDays(5), mechUser1);
         attachPart(job2, pBrakePad, 1);
         job2.setActualCost(new BigDecimal("4400"));
         serviceJobRepository.save(job2);

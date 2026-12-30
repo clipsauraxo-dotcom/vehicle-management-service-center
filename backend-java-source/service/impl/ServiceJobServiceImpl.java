@@ -41,6 +41,8 @@ public class ServiceJobServiceImpl implements ServiceJobService {
     private final MechanicRepository mechanicRepository;
     private final ServiceCategoryRepository serviceCategoryRepository;
     private final SparePartRepository sparePartRepository;
+    private final InvoiceRepository invoiceRepository;
+    private final UserRepository userRepository;
     private final InventoryService inventoryService;
     private final NotificationService notificationService;
     private final ReminderService reminderService;
@@ -54,6 +56,8 @@ public class ServiceJobServiceImpl implements ServiceJobService {
                                  MechanicRepository mechanicRepository,
                                  ServiceCategoryRepository serviceCategoryRepository,
                                  SparePartRepository sparePartRepository,
+                                 InvoiceRepository invoiceRepository,
+                                 UserRepository userRepository,
                                  InventoryService inventoryService,
                                  NotificationService notificationService,
                                  ReminderService reminderService,
@@ -66,6 +70,8 @@ public class ServiceJobServiceImpl implements ServiceJobService {
         this.mechanicRepository = mechanicRepository;
         this.serviceCategoryRepository = serviceCategoryRepository;
         this.sparePartRepository = sparePartRepository;
+        this.invoiceRepository = invoiceRepository;
+        this.userRepository = userRepository;
         this.inventoryService = inventoryService;
         this.notificationService = notificationService;
         this.reminderService = reminderService;
@@ -213,8 +219,22 @@ public class ServiceJobServiceImpl implements ServiceJobService {
             if (job.getAssignedMechanic() == null || !job.getAssignedMechanic().getId().equals(currentMech.getId())) {
                 throw new AccessDeniedException("You can only update jobs assigned to you.");
             }
+            if (job.getCurrentStage() == ServiceStage.DELIVERED) {
+                throw new BusinessException("This vehicle is already Paid & Delivered and cannot be modified by a mechanic.");
+            }
+            if (dto.getStage() == ServiceStage.DELIVERED) {
+                throw new BusinessException("Mechanics cannot mark a vehicle as Delivered. Set status to Ready For Delivery so Admin can approve billing and payment.");
+            }
         } else if (!securityService.isAdmin()) {
             throw new AccessDeniedException("Only Admin or assigned Mechanic can update service progress.");
+        }
+
+        Optional<Invoice> invoiceOpt = invoiceRepository.findByServiceJob_Id(job.getId());
+        if (dto.getStage() == ServiceStage.DELIVERED) {
+            if (invoiceOpt.isEmpty() || invoiceOpt.get().getPaymentStatus() != PaymentStatus.PAID) {
+                String currentPayStatus = invoiceOpt.map(i -> i.getPaymentStatus().getDisplayName()).orElse("Unpaid");
+                throw new BusinessException("Vehicle cannot be marked as Delivered until full payment is completed in Billing & Invoices. Current payment status: " + currentPayStatus + ".");
+            }
         }
 
         job.setCurrentStage(dto.getStage());
@@ -242,8 +262,12 @@ public class ServiceJobServiceImpl implements ServiceJobService {
 
         String note = (dto.getNotes() != null && !dto.getNotes().isBlank())
                 ? dto.getNotes().trim()
-                : "Updated stage to " + dto.getStage().getDisplayName();
+                : (dto.getStage() == ServiceStage.READY_FOR_DELIVERY
+                    ? "Marked Ready For Delivery — awaiting Admin approval and customer payment."
+                    : "Updated stage to " + dto.getStage().getDisplayName());
         historyRepository.save(new ServiceStatusHistory(job, dto.getStage(), note, actor));
+
+        String paymentLabel = invoiceOpt.map(i -> i.getPaymentStatus().getDisplayName()).orElse("Unpaid");
 
         NotificationType notifType = dto.getStage() == ServiceStage.READY_FOR_DELIVERY
                 ? NotificationType.READY_FOR_DELIVERY
@@ -252,13 +276,34 @@ public class ServiceJobServiceImpl implements ServiceJobService {
                 job.getCustomer().getUser(),
                 notifType,
                 dto.getStage() == ServiceStage.READY_FOR_DELIVERY
-                        ? "Vehicle Ready for Delivery!"
+                        ? "Vehicle Ready for Delivery — Payment Pending"
                         : "Service Update: " + dto.getStage().getDisplayName(),
-                "Your vehicle " + job.getVehicle().getRegistrationNumber() + " (" + job.getServiceCode() + ") is now at stage: "
-                        + dto.getStage().getDisplayName() + ". " + note,
+                dto.getStage() == ServiceStage.READY_FOR_DELIVERY
+                        ? "Your vehicle " + job.getVehicle().getRegistrationNumber() + " (" + job.getServiceCode()
+                                + ") is Ready for Delivery. Payment Status: " + paymentLabel
+                                + ". Complete payment in Billing & Invoices to finalize delivery."
+                        : "Your vehicle " + job.getVehicle().getRegistrationNumber() + " (" + job.getServiceCode() + ") is now at stage: "
+                                + dto.getStage().getDisplayName() + ". " + note,
                 "/tracking?code=" + job.getServiceCode(),
                 true
         );
+
+        // Reflect to Admin for delivery approval & payment confirmation when marked Ready for Delivery
+        if (dto.getStage() == ServiceStage.READY_FOR_DELIVERY) {
+            String adminLink = invoiceOpt.map(i -> "/invoices/" + i.getId()).orElse("/services/" + job.getId());
+            for (User adminUser : userRepository.findByRole_Name(RoleName.ROLE_ADMIN)) {
+                notificationService.notify(
+                        adminUser,
+                        NotificationType.READY_FOR_DELIVERY,
+                        "Admin Approval Needed: " + job.getServiceCode() + " Ready for Delivery",
+                        actor.getFullName() + " marked " + job.getVehicle().getRegistrationNumber() + " (" + job.getServiceCode()
+                                + ") as Ready for Delivery. Payment Status: " + paymentLabel
+                                + ". Once payment is marked Paid, delivery will complete automatically.",
+                        adminLink,
+                        false
+                );
+            }
+        }
 
         if (dto.getStage() == ServiceStage.DELIVERED || dto.getStage() == ServiceStage.READY_FOR_DELIVERY) {
             reminderService.createOrUpdateReminderAfterService(job);
@@ -394,6 +439,15 @@ public class ServiceJobServiceImpl implements ServiceJobService {
         dto.setInspectionDetails(job.getInspectionDetails());
         dto.setRepairDetails(job.getRepairDetails());
         dto.setLastUpdated(job.getUpdatedAt() != null ? job.getUpdatedAt().format(DT_FMT) : "-");
+
+        Optional<Invoice> invOpt = invoiceRepository.findByServiceJob_Id(job.getId());
+        PaymentStatus payStatus = invOpt.map(Invoice::getPaymentStatus).orElse(PaymentStatus.UNPAID);
+        dto.setPaymentStatus(payStatus.name());
+        dto.setPaymentStatusDisplay(payStatus.getDisplayName());
+        dto.setPaymentStatusBadge(payStatus.getBadgeClass());
+        if (!securityService.isMechanic()) {
+            dto.setInvoiceId(invOpt.map(Invoice::getId).orElse(null));
+        }
 
         List<TrackingResponseDto.StageEventDto> stages = new ArrayList<>();
         int currentOrder = job.getCurrentStage().getOrder();

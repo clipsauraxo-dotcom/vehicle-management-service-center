@@ -143,7 +143,38 @@ public class BillingController {
         }
         try {
             billingService.recordPayment(id, paymentForm);
-            ra.addFlashAttribute("successMessage", paymentForm.isRefund() ? "Refund recorded successfully." : "Payment recorded successfully.");
+            Invoice updated = billingService.findById(id);
+            if (paymentForm.isRefund()) {
+                ra.addFlashAttribute("successMessage", "Refund recorded successfully.");
+            } else if (updated.getPaymentStatus() == PaymentStatus.PAID) {
+                ra.addFlashAttribute("successMessage", "Full payment recorded! Invoice is now Paid and vehicle status is updated to Paid & Delivered.");
+            } else {
+                ra.addFlashAttribute("successMessage", "Payment recorded. Remaining balance is still unpaid — vehicle remains Ready For Delivery until paid in full.");
+            }
+        } catch (BusinessException ex) {
+            ra.addFlashAttribute("errorMessage", ex.getMessage());
+        }
+        return "redirect:/invoices/" + id;
+    }
+
+    @PostMapping("/{id}/pay")
+    public String payInvoiceAsCustomer(@PathVariable Long id,
+                                       @Valid @ModelAttribute("paymentForm") PaymentFormDto paymentForm,
+                                       BindingResult result,
+                                       RedirectAttributes ra) {
+        if (result.hasErrors()) {
+            ra.addFlashAttribute("errorMessage", "Please enter a valid payment amount and method.");
+            return "redirect:/invoices/" + id;
+        }
+        try {
+            paymentForm.setRefund(false);
+            billingService.recordCustomerPayment(id, paymentForm);
+            Invoice updated = billingService.findById(id);
+            if (updated.getPaymentStatus() == PaymentStatus.PAID) {
+                ra.addFlashAttribute("successMessage", "Payment completed! Your invoice is now Paid and your vehicle status has been updated to Paid & Delivered.");
+            } else {
+                ra.addFlashAttribute("successMessage", "Partial payment recorded. Complete the remaining balance to finalize delivery.");
+            }
         } catch (BusinessException ex) {
             ra.addFlashAttribute("errorMessage", ex.getMessage());
         }

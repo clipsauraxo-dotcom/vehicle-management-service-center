@@ -10,13 +10,19 @@
             <div th:replace="~{fragments/layout :: alerts}"></div>
             <div class="page-header">
                 <div>
-                    <h1 class="page-title"><span th:text="${job.serviceCode}">SRV</span> <span class="badge ms-2 fs-6" th:classappend="'bg-' + ${job.currentStage.badgeClass}" th:text="${job.currentStage.displayName}">Stage</span></h1>
+                    <h1 class="page-title">
+                        <span th:text="${job.serviceCode}">SRV</span>
+                        <span class="badge ms-2 fs-6" th:classappend="'bg-' + ${job.currentStage.badgeClass}"
+                              th:text="${job.currentStage.name() == 'DELIVERED' and isPaid ? 'Paid &amp; Delivered' : job.currentStage.displayName}">Stage</span>
+                        <span class="badge ms-1 fs-6" th:classappend="'bg-' + ${paymentStatusBadge}"
+                              th:text="'Payment: ' + ${paymentStatusDisplay}">Payment: Unpaid</span>
+                    </h1>
                     <p class="page-subtitle"><span th:text="${job.vehicle.displayName}"></span> · Customer: <strong th:text="${job.customer.user.fullName}"></strong></p>
                 </div>
                 <div class="d-flex flex-wrap gap-2">
                     <a th:href="@{/tracking(code=${job.serviceCode})}" class="btn btn-outline-secondary btn-sm"><i class="fa-solid fa-location-crosshairs me-1"></i> Live Tracker</a>
                     <a sec:authorize="hasRole('ADMIN')" th:if="${invoice == null}" th:href="@{/invoices/new(jobId=${job.id})}" class="btn btn-orange btn-sm"><i class="fa-solid fa-file-invoice-dollar me-1"></i> Generate Invoice</a>
-                    <a sec:authorize="!hasRole('MECHANIC')" th:if="${invoice != null}" th:href="@{/invoices/{id}(id=${invoice.id})}" class="btn btn-success btn-sm"><i class="fa-solid fa-file-invoice me-1"></i> View Invoice</a>
+                    <a sec:authorize="!hasRole('MECHANIC')" th:if="${invoice != null}" th:href="@{/invoices/{id}(id=${invoice.id})}" class="btn btn-success btn-sm"><i class="fa-solid fa-file-invoice me-1"></i> <span th:text="${isPaid ? 'View Paid Invoice' : 'View / Pay Invoice'}">View Invoice</span></a>
                 </div>
             </div>
 
@@ -38,6 +44,16 @@
                                 <div class="col-6 col-md-4"><div class="small text-muted">Labor Cost</div><div class="fw-semibold">₹<span th:text="${#numbers.formatDecimal(job.laborCost,1,'COMMA',2,'POINT')}"></span></div></div>
                                 <div class="col-6 col-md-4"><div class="small text-muted">Spare Parts Total</div><div class="fw-semibold">₹<span th:text="${#numbers.formatDecimal(partsTotal,1,'COMMA',2,'POINT')}"></span></div></div>
                                 <div class="col-6 col-md-4"><div class="small text-muted">Actual Total</div><div class="fw-bold text-success fs-5">₹<span th:text="${#numbers.formatDecimal(job.actualCost,1,'COMMA',2,'POINT')}"></span></div></div>
+                                <div class="col-6 col-md-4">
+                                    <div class="small text-muted">Payment Status</div>
+                                    <div><span class="badge" th:classappend="'bg-' + ${paymentStatusBadge}" th:text="${paymentStatusDisplay}">Unpaid</span></div>
+                                </div>
+                                <div class="col-6 col-md-8">
+                                    <div class="small text-muted">Delivery Gate</div>
+                                    <div class="small fw-semibold" th:if="${job.currentStage.name() == 'DELIVERED' and isPaid}"><i class="fa-solid fa-circle-check text-success me-1"></i>Paid &amp; Delivered</div>
+                                    <div class="small fw-semibold text-warning" th:if="${job.currentStage.name() == 'READY_FOR_DELIVERY' and !isPaid}"><i class="fa-solid fa-clock me-1"></i>Ready for Delivery — Awaiting Admin Approval &amp; Full Payment</div>
+                                    <div class="small text-muted" th:if="${job.currentStage.name() != 'DELIVERED' and job.currentStage.name() != 'READY_FOR_DELIVERY'}">In workshop — delivery unlocks once Paid</div>
+                                </div>
                             </div>
                             <p class="mb-2"><strong>Customer Complaint:</strong><br><span class="text-muted" th:text="${job.problemDescription}"></span></p>
                             <p class="mb-2"><strong>Inspection Details:</strong><br><span class="text-muted" th:text="${job.inspectionDetails} ?: 'Pending inspection'"></span></p>
@@ -84,6 +100,34 @@
 
                 <!-- Right Column -->
                 <div class="col-lg-5">
+                    <!-- Admin Delivery Approval & Payment Gate Card -->
+                    <div class="card mb-3 border-warning" sec:authorize="hasRole('ADMIN')" th:if="${job.currentStage.name() == 'READY_FOR_DELIVERY' or !isPaid}">
+                        <div class="card-header bg-warning bg-opacity-10 fw-bold">
+                            <i class="fa-solid fa-shield-check text-warning me-2"></i>Admin Delivery Approval &amp; Payment
+                        </div>
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="small text-muted">Current Stage:</span>
+                                <span class="badge" th:classappend="'bg-' + ${job.currentStage.badgeClass}" th:text="${job.currentStage.displayName}">Stage</span>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <span class="small text-muted">Payment Status:</span>
+                                <span class="badge" th:classappend="'bg-' + ${paymentStatusBadge}" th:text="${paymentStatusDisplay}">Unpaid</span>
+                            </div>
+                            <p class="small text-muted mb-3" th:if="${!isPaid}">
+                                Status stays <strong th:text="${paymentStatusDisplay}">Unpaid</strong> until full payment is completed in <strong>Billing &amp; Invoices</strong>. Once paid in full, the vehicle automatically transitions to <strong>Paid &amp; Delivered</strong>.
+                            </p>
+                            <div class="d-grid gap-2">
+                                <a th:if="${invoice == null}" th:href="@{/invoices/new(jobId=${job.id})}" class="btn btn-orange btn-sm">
+                                    <i class="fa-solid fa-file-invoice-dollar me-1"></i> Generate Invoice for Payment
+                                </a>
+                                <a th:if="${invoice != null and !isPaid}" th:href="@{/invoices/{id}(id=${invoice.id})}" class="btn btn-success btn-sm">
+                                    <i class="fa-solid fa-indian-rupee-sign me-1"></i> Go to Invoice &amp; Record Payment
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+
                     <!-- Admin Mechanic Assignment -->
                     <div class="card mb-3" sec:authorize="hasRole('ADMIN')">
                         <div class="card-header">Assign Mechanic</div>
@@ -101,8 +145,23 @@
                     <div class="card mb-3" sec:authorize="hasAnyRole('ADMIN','MECHANIC')">
                         <div class="card-header"><i class="fa-solid fa-sliders text-warning me-2"></i>Update Repair Progress</div>
                         <div class="card-body">
-                            <form th:action="@{/services/{id}/stage(id=${job.id})}" th:object="${stageForm}" method="post">
-                                <div class="mb-2"><label class="form-label small fw-semibold">Service Stage</label><select th:field="*{stage}" class="form-select"><option th:each="s : ${stages}" th:value="${s}" th:text="${s.order + '. ' + s.displayName}"></option></select></div>
+                            <div sec:authorize="hasRole('MECHANIC')" th:if="${job.currentStage.name() == 'DELIVERED'}" class="alert alert-success mb-0 small">
+                                <i class="fa-solid fa-circle-check me-1"></i>This vehicle is <strong>Paid &amp; Delivered</strong>. No further mechanic updates are required.
+                            </div>
+                            <form th:if="${!#authorization.expression('hasRole(''MECHANIC'')') or job.currentStage.name() != 'DELIVERED'}"
+                                  th:action="@{/services/{id}/stage(id=${job.id})}" th:object="${stageForm}" method="post">
+                                <div class="mb-2">
+                                    <label class="form-label small fw-semibold">Service Stage</label>
+                                    <select th:field="*{stage}" class="form-select">
+                                        <option th:each="s : ${availableStages}" th:value="${s}" th:text="${s.order + '. ' + s.displayName}"></option>
+                                    </select>
+                                    <div class="form-text small" sec:authorize="hasRole('MECHANIC')">
+                                        Set to <strong>Ready For Delivery</strong> when work is complete. Admin will approve billing &amp; payment before final delivery.
+                                    </div>
+                                    <div class="form-text small" sec:authorize="hasRole('ADMIN')" th:if="${!isPaid}">
+                                        <strong>Delivered</strong> unlocks automatically once full payment is completed in Billing &amp; Invoices.
+                                    </div>
+                                </div>
                                 <div class="mb-2"><label class="form-label small fw-semibold">Labor Cost (₹)</label><input type="number" step="0.01" th:field="*{laborCost}" class="form-control"></div>
                                 <div class="mb-2"><label class="form-label small fw-semibold">Inspection Report</label><textarea th:field="*{inspectionDetails}" rows="2" class="form-control"></textarea></div>
                                 <div class="mb-2"><label class="form-label small fw-semibold">Repair Details</label><textarea th:field="*{repairDetails}" rows="2" class="form-control"></textarea></div>

@@ -16,6 +16,7 @@ public interface BillingService {
     Invoice findByIdWithDetails(Long id);
     Invoice createInvoice(InvoiceFormDto dto);
     Payment recordPayment(Long invoiceId, PaymentFormDto dto);
+    Payment recordCustomerPayment(Long invoiceId, PaymentFormDto dto);
     List<Payment> getRecentPayments();
     byte[] generateInvoicePdf(Long invoiceId);
 }

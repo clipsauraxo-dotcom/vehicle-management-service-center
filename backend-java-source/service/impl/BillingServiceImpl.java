@@ -3,8 +3,11 @@ package com.vehicle.servicecenter.service.impl;
 import com.vehicle.servicecenter.dto.InvoiceFormDto;
 import com.vehicle.servicecenter.dto.PaymentFormDto;
 import com.vehicle.servicecenter.entity.*;
+import com.vehicle.servicecenter.enums.AppointmentStatus;
 import com.vehicle.servicecenter.enums.NotificationType;
 import com.vehicle.servicecenter.enums.PaymentStatus;
+import com.vehicle.servicecenter.enums.RoleName;
+import com.vehicle.servicecenter.enums.ServiceStage;
 import com.vehicle.servicecenter.exception.BusinessException;
 import com.vehicle.servicecenter.exception.DuplicateResourceException;
 import com.vehicle.servicecenter.exception.ResourceNotFoundException;
@@ -12,6 +15,7 @@ import com.vehicle.servicecenter.repository.*;
 import com.vehicle.servicecenter.security.SecurityService;
 import com.vehicle.servicecenter.service.BillingService;
 import com.vehicle.servicecenter.service.NotificationService;
+import com.vehicle.servicecenter.service.ReminderService;
 import com.vehicle.servicecenter.service.SettingService;
 import com.vehicle.servicecenter.util.InvoicePdfGenerator;
 import com.vehicle.servicecenter.util.ReferenceCodeGenerator;
@@ -33,23 +37,35 @@ public class BillingServiceImpl implements BillingService {
     private final PaymentRepository paymentRepository;
     private final ServiceJobRepository serviceJobRepository;
     private final ServicePartRepository servicePartRepository;
+    private final ServiceStatusHistoryRepository historyRepository;
+    private final AppointmentRepository appointmentRepository;
+    private final UserRepository userRepository;
     private final SettingService settingService;
     private final NotificationService notificationService;
+    private final ReminderService reminderService;
     private final SecurityService securityService;
 
     public BillingServiceImpl(InvoiceRepository invoiceRepository,
                               PaymentRepository paymentRepository,
                               ServiceJobRepository serviceJobRepository,
                               ServicePartRepository servicePartRepository,
+                              ServiceStatusHistoryRepository historyRepository,
+                              AppointmentRepository appointmentRepository,
+                              UserRepository userRepository,
                               SettingService settingService,
                               NotificationService notificationService,
+                              ReminderService reminderService,
                               SecurityService securityService) {
         this.invoiceRepository = invoiceRepository;
         this.paymentRepository = paymentRepository;
         this.serviceJobRepository = serviceJobRepository;
         this.servicePartRepository = servicePartRepository;
+        this.historyRepository = historyRepository;
+        this.appointmentRepository = appointmentRepository;
+        this.userRepository = userRepository;
         this.settingService = settingService;
         this.notificationService = notificationService;
+        this.reminderService = reminderService;
         this.securityService = securityService;
     }
 
@@ -156,6 +172,25 @@ public class BillingServiceImpl implements BillingService {
         }
         Invoice invoice = invoiceRepository.findById(invoiceId)
                 .orElseThrow(() -> new ResourceNotFoundException("Invoice not found"));
+        return processPaymentInternal(invoice, dto, false);
+    }
+
+    @Override
+    @Transactional
+    public Payment recordCustomerPayment(Long invoiceId, PaymentFormDto dto) {
+        if (!securityService.isCustomer()) {
+            throw new AccessDeniedException("Only the invoice owner can submit customer payment.");
+        }
+        Invoice invoice = invoiceRepository.findById(invoiceId)
+                .orElseThrow(() -> new ResourceNotFoundException("Invoice not found"));
+        securityService.assertCustomerOwnerOrAdmin(invoice.getCustomer().getId());
+        if (dto.isRefund()) {
+            throw new BusinessException("Customers cannot process refunds.");
+        }
+        return processPaymentInternal(invoice, dto, true);
+    }
+
+    private Payment processPaymentInternal(Invoice invoice, PaymentFormDto dto, boolean paidByCustomer) {
         BigDecimal amount = dto.getAmount();
         if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0) {
             throw new BusinessException("Payment amount must be greater than zero.");
@@ -170,6 +205,9 @@ public class BillingServiceImpl implements BillingService {
                     ? PaymentStatus.REFUNDED : PaymentStatus.PARTIALLY_PAID);
         } else {
             BigDecimal balanceDue = invoice.getBalanceDue();
+            if (balanceDue.compareTo(BigDecimal.ZERO) <= 0) {
+                throw new BusinessException("This invoice is already fully paid.");
+            }
             if (amount.compareTo(balanceDue) > 0) {
                 throw new BusinessException("Payment amount (₹" + amount + ") exceeds balance due (₹" + balanceDue + ").");
             }
@@ -182,6 +220,7 @@ public class BillingServiceImpl implements BillingService {
         }
         invoiceRepository.save(invoice);
 
+        User actor = securityService.getCurrentUser();
         Payment payment = new Payment();
         payment.setPaymentReference(ReferenceCodeGenerator.generate(dto.isRefund() ? "REF" : "PAY"));
         payment.setInvoice(invoice);
@@ -190,19 +229,65 @@ public class BillingServiceImpl implements BillingService {
         payment.setTransactionId(dto.getTransactionId());
         payment.setRefund(dto.isRefund());
         payment.setNotes(dto.getNotes());
-        payment.setRecordedBy(securityService.getCurrentUser());
+        payment.setRecordedBy(actor);
         payment.setPaymentDate(LocalDateTime.now());
         payment = paymentRepository.save(payment);
+
+        // Once full payment is completed (PAID), automatically transition vehicle to Paid & Delivered
+        boolean autoDelivered = false;
+        if (!dto.isRefund() && invoice.getPaymentStatus() == PaymentStatus.PAID && invoice.getServiceJob() != null) {
+            ServiceJob job = invoice.getServiceJob();
+            if (job.getCurrentStage() != ServiceStage.DELIVERED) {
+                job.setCurrentStage(ServiceStage.DELIVERED);
+                if (job.getActualCompletionDate() == null) {
+                    job.setActualCompletionDate(LocalDate.now());
+                }
+                if (job.getAppointment() != null) {
+                    job.getAppointment().setStatus(AppointmentStatus.COMPLETED);
+                    appointmentRepository.save(job.getAppointment());
+                }
+                serviceJobRepository.save(job);
+                historyRepository.save(new ServiceStatusHistory(
+                        job,
+                        ServiceStage.DELIVERED,
+                        "Full payment received (" + invoice.getInvoiceNumber() + "). Status updated to Paid & Delivered.",
+                        actor
+                ));
+                reminderService.createOrUpdateReminderAfterService(job);
+                autoDelivered = true;
+            }
+        }
+
+        String customerMsg = (dto.isRefund() ? "Refund of ₹" : "Payment of ₹") + amount
+                + " recorded for invoice " + invoice.getInvoiceNumber()
+                + ". Current status: " + invoice.getPaymentStatus().getDisplayName()
+                + (autoDelivered ? " — Vehicle status is now Paid & Delivered." : ".");
 
         notificationService.notify(
                 invoice.getCustomer().getUser(),
                 NotificationType.PAYMENT_RECEIVED,
-                dto.isRefund() ? "Refund Processed" : "Payment Received",
-                (dto.isRefund() ? "Refund of ₹" : "Payment of ₹") + amount + " recorded for invoice " + invoice.getInvoiceNumber()
-                        + ". Current status: " + invoice.getPaymentStatus().getDisplayName() + ".",
+                dto.isRefund() ? "Refund Processed" : (autoDelivered ? "Paid & Delivered — " + invoice.getInvoiceNumber() : "Payment Received"),
+                customerMsg,
                 "/invoices/" + invoice.getId(),
                 true
         );
+
+        if (paidByCustomer) {
+            for (User adminUser : userRepository.findByRole_Name(RoleName.ROLE_ADMIN)) {
+                notificationService.notify(
+                        adminUser,
+                        NotificationType.PAYMENT_RECEIVED,
+                        autoDelivered ? "Paid & Delivered: " + invoice.getInvoiceNumber() : "Customer Payment Received: " + invoice.getInvoiceNumber(),
+                        invoice.getCustomer().getUser().getFullName() + " paid ₹" + amount
+                                + " via " + dto.getPaymentMethod().getDisplayName()
+                                + " for " + invoice.getVehicle().getRegistrationNumber()
+                                + ". Status: " + invoice.getPaymentStatus().getDisplayName()
+                                + (autoDelivered ? " & Delivered." : "."),
+                        "/invoices/" + invoice.getId(),
+                        false
+                );
+            }
+        }
         return payment;
     }
 

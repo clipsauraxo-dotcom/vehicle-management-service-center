@@ -19,6 +19,10 @@ public class TrackingResponseDto {
     private String inspectionDetails;
     private String repairDetails;
     private String lastUpdated;
+    private String paymentStatus;
+    private String paymentStatusDisplay;
+    private String paymentStatusBadge;
+    private Long invoiceId;
     private List<StageEventDto> stages;
     private List<HistoryItemDto> history;
 
@@ -93,6 +97,14 @@ public class TrackingResponseDto {
     public void setRepairDetails(String repairDetails) { this.repairDetails = repairDetails; }
     public String getLastUpdated() { return lastUpdated; }
     public void setLastUpdated(String lastUpdated) { this.lastUpdated = lastUpdated; }
+    public String getPaymentStatus() { return paymentStatus; }
+    public void setPaymentStatus(String paymentStatus) { this.paymentStatus = paymentStatus; }
+    public String getPaymentStatusDisplay() { return paymentStatusDisplay; }
+    public void setPaymentStatusDisplay(String paymentStatusDisplay) { this.paymentStatusDisplay = paymentStatusDisplay; }
+    public String getPaymentStatusBadge() { return paymentStatusBadge; }
+    public void setPaymentStatusBadge(String paymentStatusBadge) { this.paymentStatusBadge = paymentStatusBadge; }
+    public Long getInvoiceId() { return invoiceId; }
+    public void setInvoiceId(Long invoiceId) { this.invoiceId = invoiceId; }
     public List<StageEventDto> getStages() { return stages; }
     public void setStages(List<StageEventDto> stages) { this.stages = stages; }
     public List<HistoryItemDto> getHistory() { return history; }
