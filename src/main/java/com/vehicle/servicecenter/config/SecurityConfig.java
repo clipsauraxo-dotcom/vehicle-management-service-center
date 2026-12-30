@@ -48,6 +48,20 @@ public class SecurityConfig {
     }
 
     @Bean
+    @org.springframework.core.annotation.Order(1)
+    public SecurityFilterChain staticResourcesFilterChain(HttpSecurity http) throws Exception {
+        http
+            .securityMatcher("/css/**", "/js/**", "/images/**", "/webjars/**", "/favicon.ico")
+            .authorizeHttpRequests(auth -> auth.anyRequest().permitAll())
+            .requestCache(c -> c.disable())
+            .securityContext(c -> c.disable())
+            .sessionManagement(c -> c.disable())
+            .headers(headers -> headers.cacheControl(c -> c.disable()));
+        return http.build();
+    }
+
+    @Bean
+    @org.springframework.core.annotation.Order(2)
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
             .authenticationProvider(authenticationProvider())
